@@ -23,8 +23,8 @@ require('pinpoint-node-agent')
 
 Set the names and the collector address, then start the app:
 ```sh
-export PINPOINT_APPLICATION_NAME="your-app-name"
 export PINPOINT_SERVICE_NAME="your-service-name"
+export PINPOINT_APPLICATION_NAME="your-app-name"
 export PINPOINT_AGENT_NAME="your-pod-or-host-name"
 export PINPOINT_COLLECTOR_IP="your-collector-host"
 node server.js
@@ -34,8 +34,8 @@ Other settings are also environment variables; see [Environment Variables](#envi
 
 ### Docker and Kubernetes
 ```dockerfile
-ENV PINPOINT_APPLICATION_NAME="your-app-name" \
-    PINPOINT_SERVICE_NAME="your-service-name" \
+ENV PINPOINT_SERVICE_NAME="your-service-name" \
+    PINPOINT_APPLICATION_NAME="your-app-name" \
     PINPOINT_COLLECTOR_IP="your-collector-host"
 CMD ["node", "server.js"]
 ```
@@ -69,8 +69,8 @@ Load the agent with `NODE_OPTIONS` in the start script:
 
 ```sh
 #!/bin/bash
-export PINPOINT_APPLICATION_NAME="your-app-name"
 export PINPOINT_SERVICE_NAME="your-service-name"
+export PINPOINT_APPLICATION_NAME="your-app-name"
 export PINPOINT_TRACE_EXCLUSION_URL_PATTERNS="/health_check,/admin/**"
 NODE_OPTIONS=--require=pinpoint-node-agent next start
 ```
@@ -101,8 +101,8 @@ All names and IDs allow only `[a-zA-Z0-9._-]`.
 ### Environment Variables
 name | default | description
 -----|---------|------------
-PINPOINT_APPLICATION_NAME | | **Required.** Application name. Multiple agents can share one name. See [Agent Identification](#agent-identification-v4-and-v3) for limits.
 PINPOINT_SERVICE_NAME | | **Required with `v4`.** Service name. Ignored with `v3`.
+PINPOINT_APPLICATION_NAME | | **Required.** Application name. Multiple agents can share one name. See [Agent Identification](#agent-identification-v4-and-v3) for limits.
 PINPOINT_AGENT_NAME | | Recommended. Shown in the Inspector UI (e.g. pod name, hostname). Defaults to the agent ID.<br><img width="611" alt="Agent Name in Inspector" src="https://github.com/user-attachments/assets/8022baa4-8b38-4553-9c12-88de17bc8f22" />
 PINPOINT_AGENT_ID | | `v3` only. Generated if unset. Ignored with `v4`, which always generates it.
 PINPOINT_COLLECTOR_IP | localhost | Collector address, e.g. `192.168.0.1`.

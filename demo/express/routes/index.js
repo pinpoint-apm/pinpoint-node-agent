@@ -2,36 +2,10 @@ var express = require('express')
 var router = express.Router()
 const axios = require('axios')
 
-const path = require('path')
-const { PostgreSqlContainer } = require('@testcontainers/postgresql')
 const { Client } = require('pg')
 
-let client
-async function startPostgreSqlContainer() {
-  const fixtures = path.resolve(__dirname, '..', 'fixtures', 'db')
-  const source = path.resolve(fixtures, 'postgresql.sql')
-  const container = await new PostgreSqlContainer('postgres:13')
-    .withDatabase('test')
-    .withUsername('testuser')
-    .withPassword('testpass')
-    .withEnvironment({
-      'TZ': 'Asia/Seoul',
-    })
-    .withCopyFilesToContainer([{
-      source: source,
-      target: '/docker-entrypoint-initdb.d/postgresql.sql'
-    }])
-    .start()
-  client = new Client({
-    host: container.getHost(),
-    port: container.getPort(),
-    database: 'test',
-    user: 'testuser',
-    password: 'testpass'
-  })
-  client.connect()
-}
-startPostgreSqlContainer()
+const client = new Client({ connectionString: process.env.DEMO_PG_URL || 'postgres://testuser:testpass@localhost:15432/test' })
+client.connect()
 // const localStorage = require('pinpoint-node-agent/lib/instrumentation/context/local-storage')
 
 // const IORedis = require('ioredis')

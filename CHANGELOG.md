@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to Pinpoint Node.js agent will be documented in this file.
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-11-30
 ### Added
 - [[#527](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/527)] Pinpoint v4 agent identification, the new default. It requires Collector 4.0; set `collector.protocolVersion` / `PINPOINT_PROTOCOL_VERSION` to `v3` for older collectors.
   - `serviceName` / `PINPOINT_SERVICE_NAME` is required

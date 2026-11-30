@@ -4,13 +4,18 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node --env-file=.env index.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@koa/router": "^10.0.0",
-    "koa": "^2.13.1"
+    "koa": "^2.13.1",
+    "koa-router": "^7.4.0",
+    "mongodb": "^6.22.0",
+    "mysql": "^2.18.1",
+    "pinpoint-node-agent": "^2.0.0",
+    "redis": "^3.1.2"
   }
 }

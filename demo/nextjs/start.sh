@@ -6,4 +6,4 @@ source .env
 set +a
 
 # 2. Run Next.js with Pinpoint agent
-NODE_OPTIONS=--require=pinpoint-node-agent next start
+NODE_OPTIONS=--require=pinpoint-node-agent next start -p 3002

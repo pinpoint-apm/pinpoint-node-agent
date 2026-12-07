@@ -5,7 +5,7 @@
  */
 
 const test = require('tape')
-const AgentInfo = require('../../../lib/data/dto/agent-info')
+const { AgentInfoBuilder } = require('../../../lib/data/dto/agent-info')
 const { ConfigBuilder } = require('../../../lib/config-builder')
 
 const generatedAgentIdPattern = /^[A-Za-z0-9_-]{22}$/
@@ -13,7 +13,7 @@ const generatedAgentIdPattern = /^[A-Za-z0-9_-]{22}$/
 test('Should initialize agent', function (t) {
   t.plan(1)
 
-  t.equal(new AgentInfo(buildConfig({}), '1700000000000').agentVersion, '2.0.0', 'agent version from package.json')
+  t.equal(new AgentInfoBuilder(buildConfig({}), '1700000000000').build().agentVersion, '2.1.0', 'agent version from package.json')
 })
 
 test('json applicationServiceType and PINPOINT_SERVICE_TYPE are ignored and AgentInfo is NODE 1400', (t) => {
@@ -21,7 +21,7 @@ test('json applicationServiceType and PINPOINT_SERVICE_TYPE are ignored and Agen
   const config = buildConfig({ applicationName: 'appName', serviceName: 'serviceName', applicationServiceType: 1500 })
   delete process.env.PINPOINT_SERVICE_TYPE
 
-  t.equal(new AgentInfo(config, '1700000000000').getApplicationServiceType(), 1400, 'AgentInfo applicationServiceType is NODE 1400')
+  t.equal(new AgentInfoBuilder(config, '1700000000000').build().getApplicationServiceType(), 1400, 'AgentInfo applicationServiceType is NODE 1400')
   t.end()
 })
 
@@ -30,13 +30,20 @@ test('AgentInfo carries the final names, ids and container of Config', (t) => {
   const config = buildConfig({ applicationName: 'appName', serviceName: 'serviceName' })
   delete process.env.KUBERNETES_SERVICE_HOST
 
-  const agentInfo = new AgentInfo(config, '1700000000000')
+  const agentInfo = new AgentInfoBuilder(config, '1700000000000').build()
   t.match(agentInfo.getAgentId(), generatedAgentIdPattern, 'agentId is the generated v4 agentId')
   t.equal(agentInfo.getAgentId(), config.agentId, 'agentId is the Config agentId')
   t.equal(agentInfo.getAgentName(), config.agentId, 'agentName falls back to agentId')
   t.equal(agentInfo.getApplicationName(), 'appName', 'applicationName')
   t.true(agentInfo.container, 'container')
   t.equal(agentInfo.getAgentStartTime(), '1700000000000', 'agentStartTime is the given agentStartTime')
+
+  const pAgentInfo = agentInfo.toProtocolBuffer()
+  t.equal(pAgentInfo.getServicetype(), 1400, 'PAgentInfo.serviceType is NODE 1400')
+  t.equal(pAgentInfo.getPid(), process.pid, 'PAgentInfo.pid is process.pid')
+  t.equal(pAgentInfo.getVmversion(), process.versions.node, 'PAgentInfo.vmVersion is process.versions.node')
+  t.true(pAgentInfo.getContainer(), 'PAgentInfo.container')
+  t.false(pAgentInfo.hasServermetadata(), 'PAgentInfo has no serverMetaData')
   t.end()
 })
 

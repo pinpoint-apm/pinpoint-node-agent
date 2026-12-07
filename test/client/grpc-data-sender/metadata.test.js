@@ -15,7 +15,7 @@ const SqlUidMetaData = require('../../../lib/client/sql-uid-meta-data')
 const { fastRetryServiceConfig, TestGrpcDataSenderBuilder, MetadataAdaptor } = require('../../support/test-grpc-data-sender')
 const InterceptingCall = grpc.InterceptingCall
 const { ConfigBuilder } = require('../../../lib/config-builder')
-const AgentInfo = require('../../../lib/data/dto/agent-info')
+const { AgentInfoBuilder } = require('../../../lib/data/dto/agent-info')
 const { SqlMetadataService } = require('../../../lib/instrumentation/sql/sql-metadata-service')
 const { IntIdParsingResultFactory } = require('../../../lib/context/trace/parsing-result-factory')
 const { UidParsingResultFactory } = require('../../../lib/metric/sql/uid-parsing-result-factory')
@@ -251,7 +251,7 @@ test('sendApiMetaInfo deadline', retryTestTimeout, async (t) => {
         grpcDataSender.close()
     })
 
-    await new Promise(resolve => grpcDataSender.sendApiMetaInfo(Object.assign(new AgentInfo(grpcDataSender.config, String(Date.now())), {
+    await new Promise(resolve => grpcDataSender.sendApiMetaInfo(Object.assign(new AgentInfoBuilder(grpcDataSender.config, String(Date.now())).build(), {
         hostname: 'hostname',
         "serviceType": 1400,
     }), (err, response) => {
@@ -262,7 +262,7 @@ test('sendApiMetaInfo deadline', retryTestTimeout, async (t) => {
 
     grpcDataSender.unaryDeadlineOptionsBuilder.setSeconds(0.1)
     metadataAdaptor.stopResponding()
-    await new Promise(resolve => grpcDataSender.sendApiMetaInfo(Object.assign(new AgentInfo(grpcDataSender.config, String(Date.now())), {
+    await new Promise(resolve => grpcDataSender.sendApiMetaInfo(Object.assign(new AgentInfoBuilder(grpcDataSender.config, String(Date.now())).build(), {
         hostname: 'hostname',
         "serviceType": 1400,
     }), (err, response) => {
@@ -285,7 +285,7 @@ test('sendStringMetaInfo deadline', retryTestTimeout, async (t) => {
         grpcDataSender.close()
     })
 
-    await new Promise(resolve => grpcDataSender.sendStringMetaInfo(Object.assign(new AgentInfo(grpcDataSender.config, String(Date.now())), {
+    await new Promise(resolve => grpcDataSender.sendStringMetaInfo(Object.assign(new AgentInfoBuilder(grpcDataSender.config, String(Date.now())).build(), {
         hostname: 'hostname',
         "serviceType": 1400,
     }), (err, response) => {
@@ -296,7 +296,7 @@ test('sendStringMetaInfo deadline', retryTestTimeout, async (t) => {
 
     grpcDataSender.unaryDeadlineOptionsBuilder.setSeconds(0.1)
     metadataAdaptor.stopResponding()
-    await new Promise(resolve => grpcDataSender.sendStringMetaInfo(Object.assign(new AgentInfo(grpcDataSender.config, String(Date.now())), {
+    await new Promise(resolve => grpcDataSender.sendStringMetaInfo(Object.assign(new AgentInfoBuilder(grpcDataSender.config, String(Date.now())).build(), {
         hostname: 'hostname',
         "serviceType": 1400,
     }), (err, response) => {

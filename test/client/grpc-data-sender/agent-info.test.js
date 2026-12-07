@@ -5,7 +5,7 @@
  */
 
 const test = require('tape')
-const AgentInfo = require('../../../lib/data/dto/agent-info')
+const { AgentInfoBuilder } = require('../../../lib/data/dto/agent-info')
 const grpc = require('@grpc/grpc-js')
 const { ConfigBuilder } = require('../../../lib/config-builder')
 const { fastRetryServiceConfig, TestGrpcDataSenderBuilder, AgentInfoAdaptor } = require('../../support/test-grpc-data-sender')
@@ -23,9 +23,7 @@ test('sendAgentInfo deadline and metadata', retryTestTimeout, async (t) => {
         grpcDataSender.close()
     })
 
-    await new Promise(resolve => grpcDataSender.sendAgentInfo(Object.assign(new AgentInfo(grpcDataSender.config, String(Date.now())), {
-        hostname: 'hostname',
-    }), (err, response) => {
+    await new Promise(resolve => grpcDataSender.sendAgentInfo(new AgentInfoBuilder(grpcDataSender.config, String(Date.now())).build(), (err, response) => {
         t.true(response, '1st sendAgentInfo response is success')
         t.false(err, '1st sendAgentInfo err is false')
         resolve()
@@ -33,10 +31,7 @@ test('sendAgentInfo deadline and metadata', retryTestTimeout, async (t) => {
 
     grpcDataSender.unaryDeadlineOptionsBuilder.setSeconds(0.1)
     agentInfoAdaptor.stopResponding()
-    await new Promise(resolve => grpcDataSender.sendAgentInfo(Object.assign(new AgentInfo(grpcDataSender.config, String(Date.now())), {
-        hostname: 'hostname',
-        "serviceType": 1400,
-    }), (err, response) => {
+    await new Promise(resolve => grpcDataSender.sendAgentInfo(new AgentInfoBuilder(grpcDataSender.config, String(Date.now())).build(), (err, response) => {
         t.false(response, '2st sendAgentInfo response is undefined')
         t.equal(err.code, 4, '2st sendAgentInfo err.code is 4')
         t.true(err.details.startsWith('Deadline exceeded'), '2st sendAgentInfo err.details is Deadline exceeded')
@@ -59,9 +54,7 @@ function agentInfo() {
         applicationName: 'applicationName',
         serviceName: 'serviceName',
     }).setUserDefinedJson({}).build()
-    return Object.assign(new AgentInfo(config, String(Date.now())), {
-        ip: '1'
-    })
+    return new AgentInfoBuilder(config, String(Date.now())).build()
 }
 
 let fixtureMetadata = []

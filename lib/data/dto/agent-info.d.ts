@@ -6,27 +6,20 @@
 
 import type { Config } from '../../config-builder';
 
-declare class AgentInfo {
-  agentId: string;
-  agentName: string;
-  applicationName: string;
-  applicationServiceType: number;
-  container: boolean;
-  agentStartTime: string;
-  agentVersion: string;
-  hostname: string;
-  ip: string;
-  pid: number;
-  ports: string;
-  vmVersion: string;
+export declare class AgentInfo {
+  constructor(agentId: string, agentName: string, applicationName: string, serviceType: number, container: boolean, agentStartTime: string, agentVersion: string, hostname: string, ip: string, pid: number, vmVersion: string);
 
-  constructor(config: Config, agentStartTime: string);
-
+  isAgentInfo(): true;
   getAgentId(): string;
   getAgentName(): string;
-  getAgentStartTime(): string;
   getApplicationName(): string;
   getApplicationServiceType(): number;
+  getAgentStartTime(): string;
+  toProtocolBuffer(): unknown;
 }
 
-export = AgentInfo;
+export declare class AgentInfoBuilder {
+  constructor(config: Config, agentStartTime: string);
+
+  build(): AgentInfo;
+}

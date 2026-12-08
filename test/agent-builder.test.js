@@ -87,9 +87,31 @@ test('Agent shutdown stops the ping scheduler', (t) => {
     t.end()
 })
 
+test('Agent sends a second AgentInfo with the AppProcessRuntimeInfo as serverMetaData at start', (t) => {
+    const sent = startAgentInChildProcess('runtime-info')
+
+    t.equal(sent.serverMetaDatas.length, 2, 'two AgentInfos are sent')
+    t.equal(sent.serverMetaDatas[0], null, 'the first AgentInfo has no serverMetaData')
+    t.deepEqual(sent.serverMetaDatas[1].vmargList, ['--max-old-space-size=256', `NODE_OPTIONS=${sent.nodeOptions}`], 'the second AgentInfo has vmArg from process.execArgv and NODE_OPTIONS of the app process')
+    t.end()
+})
+
+test('features.runtimeInfo false sends no AgentInfo with serverMetaData', (t) => {
+    const sent = startAgentInChildProcess('runtime-info-off')
+
+    t.deepEqual(sent.serverMetaDatas, [null], 'only the AgentInfo without serverMetaData is sent')
+    t.end()
+})
+
 function startAndShutdownAgentInChildProcess(scheduler) {
     const fixture = path.join(__dirname, 'fixtures/agent-shutdown.js')
     return JSON.parse(execFileSync(process.execPath, [fixture, scheduler], { encoding: 'utf8', timeout: 10000 }))
+}
+
+function startAgentInChildProcess(agent) {
+    const fixture = path.join(__dirname, 'fixtures/app-process-runtime-info.js')
+    const env = { ...process.env, NODE_OPTIONS: '--enable-source-maps' }
+    return JSON.parse(execFileSync(process.execPath, ['--max-old-space-size=256', fixture, agent], { env, encoding: 'utf8', timeout: 10000 }))
 }
 
 function startCollectorRecordingPingSessions() {

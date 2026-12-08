@@ -6,6 +6,7 @@
 
 const test = require('tape')
 const { AgentInfoBuilder } = require('../../../lib/data/dto/agent-info')
+const { AppProcessRuntimeInfoBuilder } = require('../../../lib/data/dto/app-process-runtime-info')
 const grpc = require('@grpc/grpc-js')
 const { ConfigBuilder } = require('../../../lib/config-builder')
 const { fastRetryServiceConfig, TestGrpcDataSenderBuilder, AgentInfoAdaptor } = require('../../support/test-grpc-data-sender')
@@ -161,8 +162,9 @@ test('AgentInfo with retries enabled and configured', async (t) => {
 
 // https://github.com/agreatfool/grpc_tools_node_protoc_ts/blob/v5.0.0/examples/src/grpcjs/client.ts
 test('sendAgentInfo schedule', async (t) => {
+    const agentInfoAdaptor = new AgentInfoAdaptor().enableScheduler(100)
     const dataSender = await new TestGrpcDataSenderBuilder()
-        .addAdaptor(new AgentInfoAdaptor().enableScheduler(100))
+        .addAdaptor(agentInfoAdaptor)
         .addInterceptor(fixtureMetadataInterceptor)
         .build()
     t.teardown(() => {
@@ -171,12 +173,15 @@ test('sendAgentInfo schedule', async (t) => {
 
     fixtureMetadata = []
     let count = 0
-    await new Promise(resolve => dataSender.sendAgentInfo(agentInfo(), function (error, response) {
+    const agentInfoWithRuntimeInfo = new AgentInfoBuilder(dataSender.config, String(Date.now())).build()
+        .cloneWithAppProcessRuntimeInfo(new AppProcessRuntimeInfoBuilder().build())
+    await new Promise(resolve => dataSender.sendAgentInfo(agentInfoWithRuntimeInfo, function (error, response) {
         count++
         t.true(response.getSuccess(), `${count}st PResult.success is true`)
         t.equal(response.getMessage(), 'succeed-on-retry-attempt: undefined, grpc-previous-rpc-attempts: undefined', `${count}st PResult.message is "succeed-on-retry-attempt: undefined, grpc-previous-rpc-attempts: undefined"`)
         if (count === 3) {
             t.equal(dataSender.agentInfoDailyScheduler.jobList.length, 1, 'agentInfoDailyScheduler.jobList.length is 1 for memory leak prevention test')
+            t.deepEqual(agentInfoAdaptor.requests.map(pAgentInfo => pAgentInfo.hasServermetadata()), [true, true, true], 'the scheduled resends keep serverMetaData')
             resolve()
         }
     }))

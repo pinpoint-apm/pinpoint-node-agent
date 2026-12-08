@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to Pinpoint Node.js agent will be documented in this file.
 
+## [2.1.0] - Unreleased
+### Added
+- [[#662](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/662)] The Inspector Service Type shows the Node.js options (`process.execArgv` and `NODE_OPTIONS`); set `features.runtimeInfo` / `PINPOINT_RUNTIME_INFO` to `false` to turn it off
+
 ## [2.0.0] - 2026-11-30
 ### Added
 - [[#527](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/527)] Pinpoint v4 agent identification, the new default. It requires Collector 4.0; set `collector.protocolVersion` / `PINPOINT_PROTOCOL_VERSION` to `v3` for older collectors.

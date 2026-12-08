@@ -555,3 +555,20 @@ optional at release QA.
                               first 30 requests went on the rejected stream
             Inspector         CPU and heap charts keep arriving after the fallback
 ```
+
+### 11. Server metadata
+
+```text
+44. Node.js version and options
+   app      default settings, started as in Apps
+   request  none
+   expect   Inspector         the Service Type popover of the agent shows
+                              Server Info: Node.js and the version of node -v
+                              Arguments: Express, Koa: -r and <worktree>/index.js
+                                         Next.js: NODE_OPTIONS=-r <worktree>/index.js
+
+45. Server metadata off
+   app      PINPOINT_RUNTIME_INFO=false
+   request  none
+   expect   Inspector         no Service Type popover for the agent
+```

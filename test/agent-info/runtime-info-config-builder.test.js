@@ -6,7 +6,7 @@
 
 const test = require('tape')
 const { ConfigBuilder } = require('../../lib/config-builder')
-const { RuntimeInfoConfigBuilder } = require('../../lib/support/runtime-info-config-builder')
+const { RuntimeInfoConfigBuilder } = require('../../lib/agent-info/runtime-info-config-builder')
 
 test('runtime info is enabled by default', (t) => {
     const config = new ConfigBuilder().setDefaultJson(require('../../lib/pinpoint-config-default.json')).build()

@@ -5,8 +5,8 @@
  */
 
 const test = require('tape')
-const { AgentInfoBuilder } = require('../../../lib/data/dto/agent-info')
-const { AppProcessRuntimeInfoBuilder } = require('../../../lib/data/dto/app-process-runtime-info')
+const { AgentInfoBuilder } = require('../../../lib/agent-info/agent-info')
+const { AppProcessRuntimeInfoBuilder } = require('../../../lib/agent-info/app-process-runtime-info')
 const grpc = require('@grpc/grpc-js')
 const { ConfigBuilder } = require('../../../lib/config-builder')
 const { fastRetryServiceConfig, TestGrpcDataSenderBuilder, AgentInfoAdaptor } = require('../../support/test-grpc-data-sender')

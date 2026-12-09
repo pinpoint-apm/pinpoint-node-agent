@@ -5,9 +5,9 @@
  */
 
 const test = require('tape')
-const { AgentInfoBuilder } = require('../../../lib/data/dto/agent-info')
-const { AppProcessRuntimeInfoBuilder } = require('../../../lib/data/dto/app-process-runtime-info')
-const { ConfigBuilder } = require('../../../lib/config-builder')
+const { AgentInfoBuilder } = require('../../lib/agent-info/agent-info')
+const { AppProcessRuntimeInfoBuilder } = require('../../lib/agent-info/app-process-runtime-info')
+const { ConfigBuilder } = require('../../lib/config-builder')
 
 const generatedAgentIdPattern = /^[A-Za-z0-9_-]{22}$/
 

@@ -12,7 +12,7 @@ disable-model-invocation: true
    - CHANGELOG.md: replace `Unreleased` in the version's section header with the release date.
    - Bump the version in these files:
      - master: `package.json`, `package-lock.json` and the assertion in
-       `test/data/dto/agent-info.test.js`
+       `test/agent-info/agent-info.test.js`
      - release/v1.4: `package.json`, `package-lock.json`, `demo/express/package.json` and the
        assertion in `test/agent.test.js`
 3. After the PR is merged, run the release QA on the merged commit.

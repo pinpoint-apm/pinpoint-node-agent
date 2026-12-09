@@ -4,7 +4,7 @@
  * Apache License v2.0
  */
 
-import type { Config } from '../../config-builder';
+import type { Config } from '../config-builder';
 import type { AppProcessRuntimeInfo } from './app-process-runtime-info';
 
 export declare class AgentInfo {

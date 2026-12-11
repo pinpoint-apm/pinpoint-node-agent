@@ -568,7 +568,16 @@ optional at release QA.
                                          Next.js: NODE_OPTIONS=-r <worktree>/index.js
 
 45. Server metadata off
-   app      PINPOINT_RUNTIME_INFO=false
+   app      PINPOINT_APP_INFO=false
    request  none
    expect   Inspector         no Service Type popover for the agent
+
+46. App dependencies
+   app      default settings, started as in Apps
+   request  none
+   expect   Inspector         the Service Type popover of the agent shows
+                              Services: Node.js (<platform>, <arch>) with name@version of each
+                              package npm ls --omit=dev --all lists in the working directory of
+                              the app, without the packages linked outside that directory and
+                              the packages installed only as peerDependencies
 ```

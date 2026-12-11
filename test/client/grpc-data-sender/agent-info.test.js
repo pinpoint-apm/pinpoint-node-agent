@@ -6,7 +6,7 @@
 
 const test = require('tape')
 const { AgentInfoBuilder } = require('../../../lib/agent-info/agent-info')
-const { AppProcessRuntimeInfoBuilder } = require('../../../lib/agent-info/app-process-runtime-info')
+const { AppInfoBuilder } = require('../../../lib/agent-info/app-info')
 const grpc = require('@grpc/grpc-js')
 const { ConfigBuilder } = require('../../../lib/config-builder')
 const { fastRetryServiceConfig, TestGrpcDataSenderBuilder, AgentInfoAdaptor } = require('../../support/test-grpc-data-sender')
@@ -173,9 +173,9 @@ test('sendAgentInfo schedule', async (t) => {
 
     fixtureMetadata = []
     let count = 0
-    const agentInfoWithRuntimeInfo = new AgentInfoBuilder(dataSender.config, String(Date.now())).build()
-        .cloneWithAppProcessRuntimeInfo(new AppProcessRuntimeInfoBuilder().build())
-    await new Promise(resolve => dataSender.sendAgentInfo(agentInfoWithRuntimeInfo, function (error, response) {
+    const agentInfoWithAppInfo = new AgentInfoBuilder(dataSender.config, String(Date.now())).build()
+        .cloneWithAppInfo(await new AppInfoBuilder().build())
+    await new Promise(resolve => dataSender.sendAgentInfo(agentInfoWithAppInfo, function (error, response) {
         count++
         t.true(response.getSuccess(), `${count}st PResult.success is true`)
         t.equal(response.getMessage(), 'succeed-on-retry-attempt: undefined, grpc-previous-rpc-attempts: undefined', `${count}st PResult.message is "succeed-on-retry-attempt: undefined, grpc-previous-rpc-attempts: undefined"`)

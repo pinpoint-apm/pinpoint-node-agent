@@ -130,7 +130,7 @@ PINPOINT_FEATURES_URI_STATS_TIME_WINDOW | 30000 | Snapshot window in ms.
 PINPOINT_FEATURES_URI_STATS_USE_USER_INPUT | true | Use a user-defined URI template when available. See the example below.
 PINPOINT_FEATURES_ERROR_ANALYSIS | true | Set `false` to disable error analysis.
 PINPOINT_FEATURES_ERROR_ANALYSIS_MAX_DEPTH | 10 | Max depth for `Error.cause` chain traversal. Up to 10.
-PINPOINT_RUNTIME_INFO | true | Set `false` to stop sending the Node.js options (`process.execArgv` and `NODE_OPTIONS`) shown in the Inspector Service Type. App arguments are not sent.
+PINPOINT_APP_INFO | true | Set `false` to stop sending the Node.js options (`process.execArgv` and `NODE_OPTIONS`) and the runtime packages (`name@version`) shown in the Inspector Service Type. Runtime packages are the installed packages reached from the `package.json` in `process.cwd()` through `dependencies` and `optionalDependencies`; `devDependencies`, `peerDependencies` and packages installed outside `process.cwd()` are not included. App arguments are not sent.
 
 Custom URI template example:
 ```javascript

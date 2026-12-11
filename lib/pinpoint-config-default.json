@@ -40,7 +40,9 @@
         "statsMonitoring": true,
         "gcStats": false,
         "fileDescriptorStats": false,
-        "appInfo": true,
+        "appInfo": {
+            "enabled": true
+        },
         "uriStats": {
             "httpMethod": false,
             "capacity": 1000,

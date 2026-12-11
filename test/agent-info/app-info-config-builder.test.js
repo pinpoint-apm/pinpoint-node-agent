@@ -8,10 +8,17 @@ const test = require('tape')
 const { ConfigBuilder } = require('../../lib/config-builder')
 const { AppInfoConfigBuilder } = require('../../lib/agent-info/app-info-config-builder')
 
-test('app info is enabled by default', (t) => {
+test('app info is enabled by default and reads the app root from features.appInfo.root', (t) => {
     const config = new ConfigBuilder().setDefaultJson(require('../../lib/pinpoint-config-default.json')).build()
 
-    t.true(new AppInfoConfigBuilder(config).build().isEnabled(), 'features.appInfo defaults to true')
+    const appInfoConfig = new AppInfoConfigBuilder(config).build()
+    t.true(appInfoConfig.isEnabled(), 'features.appInfo.enabled defaults to true')
+    t.equal(appInfoConfig.getRoot(), process.cwd(), 'features.appInfo.root defaults to process.cwd()')
+
+    const configWithRoot = new ConfigBuilder().setDefaultJson(require('../../lib/pinpoint-config-default.json')).setUserDefinedJson({ features: { appInfo: { root: '/opt/app' } } }).build()
+    const appInfoConfigWithRoot = new AppInfoConfigBuilder(configWithRoot).build()
+    t.true(appInfoConfigWithRoot.isEnabled(), 'features.appInfo with only root stays enabled')
+    t.equal(appInfoConfigWithRoot.getRoot(), '/opt/app', 'features.appInfo.root sets the app root')
     t.end()
 })
 
@@ -24,11 +31,17 @@ test('PINPOINT_APP_INFO=false disables app info', (t) => {
     t.end()
 })
 
-test('PINPOINT_APP_INFO takes precedence over features.appInfo', (t) => {
+test('PINPOINT_APP_INFO and PINPOINT_APP_ROOT take precedence over features.appInfo.enabled and features.appInfo.root', (t) => {
     process.env.PINPOINT_APP_INFO = 'true'
-    t.teardown(() => delete process.env.PINPOINT_APP_INFO)
-    const config = new ConfigBuilder().setDefaultJson(require('../../lib/pinpoint-config-default.json')).setUserDefinedJson({ features: { appInfo: false } }).build()
+    process.env.PINPOINT_APP_ROOT = '/srv/app'
+    t.teardown(() => {
+        delete process.env.PINPOINT_APP_INFO
+        delete process.env.PINPOINT_APP_ROOT
+    })
+    const config = new ConfigBuilder().setDefaultJson(require('../../lib/pinpoint-config-default.json')).setUserDefinedJson({ features: { appInfo: { enabled: false, root: '/opt/app' } } }).build()
 
-    t.true(new AppInfoConfigBuilder(config).build().isEnabled(), 'PINPOINT_APP_INFO=true enables app info over features.appInfo false')
+    const appInfoConfig = new AppInfoConfigBuilder(config).build()
+    t.true(appInfoConfig.isEnabled(), 'PINPOINT_APP_INFO=true enables app info over features.appInfo.enabled false')
+    t.equal(appInfoConfig.getRoot(), '/srv/app', 'PINPOINT_APP_ROOT is used over features.appInfo.root')
     t.end()
 })

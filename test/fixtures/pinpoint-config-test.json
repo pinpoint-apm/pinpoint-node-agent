@@ -28,7 +28,9 @@
     "features": {
         "dataSending": true,
         "statsMonitoring": false,
-        "appInfo": false,
+        "appInfo": {
+            "enabled": false
+        },
         "container": false,
         "sqlStats": false,
         "uriStats": {

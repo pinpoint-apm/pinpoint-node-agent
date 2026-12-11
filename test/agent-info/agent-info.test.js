@@ -7,6 +7,7 @@
 const test = require('tape')
 const { AgentInfoBuilder } = require('../../lib/agent-info/agent-info')
 const { AppInfoBuilder } = require('../../lib/agent-info/app-info')
+const { AppInfoConfigBuilder } = require('../../lib/agent-info/app-info-config-builder')
 const { ConfigBuilder } = require('../../lib/config-builder')
 
 const generatedAgentIdPattern = /^[A-Za-z0-9_-]{22}$/
@@ -62,7 +63,7 @@ test('AgentInfo cloned with AppInfo carries the Node.js version, options and pla
 
   const agentInfo = new AgentInfoBuilder(config, '1700000000000').build()
 
-  const building = new AppInfoBuilder().build()
+  const building = new AppInfoBuilder(new AppInfoConfigBuilder(config).build()).build()
   process.env.NODE_OPTIONS = '--enable-source-maps'
   const agentInfoWithAppInfo = agentInfo.cloneWithAppInfo(await building)
   t.deepEqual({ ...agentInfoWithAppInfo, appInfo: undefined }, { ...agentInfo, appInfo: undefined }, 'the clone keeps every field of the AgentInfo')

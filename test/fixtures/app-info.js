@@ -11,8 +11,8 @@ const { ConfigBuilder } = require('../../lib/config-builder')
 const { AgentBuilder } = require('../../lib/agent-builder')
 
 const run = process.argv[2]
-const appInfo = run !== 'app-info-off'
-const config = new ConfigBuilder({ applicationName: 'appName', serviceName: 'serviceName', features: { statsMonitoring: false, appInfo } }).setUserDefinedJson({}).build()
+const appInfoEnabled = run !== 'app-info-off'
+const config = new ConfigBuilder({ applicationName: 'appName', serviceName: 'serviceName', features: { statsMonitoring: false, appInfo: { enabled: appInfoEnabled } } }).setUserDefinedJson({}).build()
 const sentData = []
 let dataSenderClosed = false
 const agent = new AgentBuilder(config)

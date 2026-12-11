@@ -6,7 +6,7 @@
 
 const test = require('tape')
 const { AgentInfoBuilder } = require('../../lib/agent-info/agent-info')
-const { AppProcessRuntimeInfoBuilder } = require('../../lib/agent-info/app-process-runtime-info')
+const { AppInfoBuilder } = require('../../lib/agent-info/app-info')
 const { ConfigBuilder } = require('../../lib/config-builder')
 
 const generatedAgentIdPattern = /^[A-Za-z0-9_-]{22}$/
@@ -48,7 +48,7 @@ test('AgentInfo carries the final names, ids and container of Config', (t) => {
   t.end()
 })
 
-test('AgentInfo with AppProcessRuntimeInfo carries the Node.js version and options as serverMetaData', (t) => {
+test('AgentInfo cloned with AppInfo carries the Node.js version, options and platform as serverMetaData', async (t) => {
   const nodeOptions = process.env.NODE_OPTIONS
   process.env.NODE_OPTIONS = '--max-old-space-size=512'
   t.teardown(() => {
@@ -62,12 +62,15 @@ test('AgentInfo with AppProcessRuntimeInfo carries the Node.js version and optio
 
   const agentInfo = new AgentInfoBuilder(config, '1700000000000').build()
 
-  const agentInfoWithRuntimeInfo = agentInfo.cloneWithAppProcessRuntimeInfo(new AppProcessRuntimeInfoBuilder().build())
-  t.deepEqual({ ...agentInfoWithRuntimeInfo, appProcessRuntimeInfo: undefined }, { ...agentInfo, appProcessRuntimeInfo: undefined }, 'the clone keeps every field of the AgentInfo')
+  const building = new AppInfoBuilder().build()
+  process.env.NODE_OPTIONS = '--enable-source-maps'
+  const agentInfoWithAppInfo = agentInfo.cloneWithAppInfo(await building)
+  t.deepEqual({ ...agentInfoWithAppInfo, appInfo: undefined }, { ...agentInfo, appInfo: undefined }, 'the clone keeps every field of the AgentInfo')
   t.false(agentInfo.toProtocolBuffer().hasServermetadata(), 'the AgentInfo stays without serverMetaData')
-  const pServerMetaData = agentInfoWithRuntimeInfo.toProtocolBuffer().getServermetadata()
+  const pServerMetaData = agentInfoWithAppInfo.toProtocolBuffer().getServermetadata()
   t.equal(pServerMetaData.getServerinfo(), `Node.js ${process.version}`, 'serverInfo is the Node.js version')
-  t.deepEqual(pServerMetaData.getVmargList(), [...process.execArgv, 'NODE_OPTIONS=--max-old-space-size=512'], 'vmArg is process.execArgv and NODE_OPTIONS')
+  t.deepEqual(pServerMetaData.getVmargList(), [...process.execArgv, 'NODE_OPTIONS=--max-old-space-size=512'], 'vmArg is process.execArgv and NODE_OPTIONS when build() is called, before the app changes NODE_OPTIONS')
+  t.equal(pServerMetaData.getServiceinfoList()[0].getServicename(), `Node.js (${process.platform}, ${process.arch})`, 'serviceName is the Node.js platform and arch')
   t.end()
 })
 

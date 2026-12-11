@@ -5,10 +5,9 @@
  */
 
 import type { Config } from '../config-builder';
-import type { AppProcessRuntimeInfo } from './app-process-runtime-info';
 
 export declare class AgentInfo {
-  constructor(agentId: string, agentName: string, applicationName: string, serviceType: number, container: boolean, agentStartTime: string, agentVersion: string, hostname: string, ip: string, pid: number, vmVersion: string, appProcessRuntimeInfo?: AppProcessRuntimeInfo);
+  constructor(agentId: string, agentName: string, applicationName: string, serviceType: number, container: boolean, agentStartTime: string, agentVersion: string, hostname: string, ip: string, pid: number, vmVersion: string);
 
   isAgentInfo(): true;
   getAgentId(): string;
@@ -16,7 +15,6 @@ export declare class AgentInfo {
   getApplicationName(): string;
   getApplicationServiceType(): number;
   getAgentStartTime(): string;
-  cloneWithAppProcessRuntimeInfo(appProcessRuntimeInfo: AppProcessRuntimeInfo): AgentInfo;
   toProtocolBuffer(): unknown;
 }
 

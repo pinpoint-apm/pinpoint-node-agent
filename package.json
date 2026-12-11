@@ -25,11 +25,6 @@
       "import": "./lib/config-builder.js",
       "require": "./lib/config-builder.js"
     },
-    "./agent-info": {
-      "types": "./lib/agent-info/agent-info.d.ts",
-      "import": "./lib/agent-info/agent-info.js",
-      "require": "./lib/agent-info/agent-info.js"
-    },
     "./uri-stats": {
       "types": "./lib/metric/uri/index.d.ts",
       "import": "./lib/metric/uri/index.js",

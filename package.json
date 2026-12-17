@@ -111,7 +111,7 @@
     "koa-bodyparser": "^4.2.1",
     "koa-router": "^7.4.0",
     "lodash": "^4.17.20",
-    "mongodb": "^6.13.0",
+    "mongodb": "^7.9.0",
     "mysql": "^2.18.1",
     "mysql2": "^3.24.6",
     "next": "^16.4.2",

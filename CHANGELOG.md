@@ -3,7 +3,9 @@ All notable changes to Pinpoint Node.js agent will be documented in this file.
 
 ## [2.1.0] - Unreleased
 ### Added
-- [[#660](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/660)] The Inspector Service Type shows the Node.js options (`process.execArgv` and `NODE_OPTIONS`) and the runtime packages as `name@version`: the installed packages reached from the `package.json` in the app root (`features.appInfo.root` / `PINPOINT_APP_ROOT`, default `process.cwd()`) through `dependencies` and `optionalDependencies`, read once at start; set `features.appInfo.enabled` / `PINPOINT_APP_INFO` to `false` to turn it off
+- [[#660](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/660)] AgentInfo sends the Node.js options and the installed runtime packages
+  - `PINPOINT_APP_INFO`: set `false` to turn it off
+  - `PINPOINT_APP_ROOT`: the directory with the app `package.json`
 
 ## [2.0.0] - 2026-11-30
 ### Added

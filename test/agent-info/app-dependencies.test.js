@@ -75,6 +75,36 @@ test('readAppDependencies lists the installed packages reached through dependenc
     t.end()
 })
 
+test('readAppDependencies lists the 300 packages closest to the app package.json', async (t) => {
+    const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'app-dependencies-'))
+    t.teardown(() => fs.rmSync(appRoot, { recursive: true, force: true }))
+
+    // 21 direct, 21 x 14 = 294 at depth 2 and 21 at depth 3: 336 packages.
+    // The direct ones sort last and the depth 3 ones first, so a cut of the sorted list would keep the depth 3 ones
+    const nodeModules = path.join(appRoot, 'node_modules')
+    const direct = {}
+    for (let i = 10; i < 31; i++) {
+        direct[`zdirect-${i}`] = '^1.0.0'
+        const depth2 = {}
+        for (let j = 10; j < 24; j++) {
+            depth2[`depth2-${i}-${j}`] = '^1.0.0'
+            writePackageJson(path.join(nodeModules, `depth2-${i}-${j}`), { name: `depth2-${i}-${j}`, version: '1.0.0', dependencies: { [`adepth3-${i}-${j}`]: '^1.0.0' } })
+        }
+        writePackageJson(path.join(nodeModules, `zdirect-${i}`), { name: `zdirect-${i}`, version: '1.0.0', dependencies: depth2 })
+        writePackageJson(path.join(nodeModules, `adepth3-${i}-10`), { name: `adepth3-${i}-10`, version: '1.0.0' })
+    }
+    writePackageJson(appRoot, { name: 'app', version: '1.0.0', dependencies: direct })
+
+    const dependencies = await readAppDependencies(appRoot)
+
+    t.equal(dependencies.length, 300, 'at most 300 packages are listed')
+    t.equal(dependencies.filter(dependency => dependency.startsWith('zdirect-')).length, 21, 'every direct dependency is listed')
+    t.equal(dependencies.filter(dependency => dependency.startsWith('depth2-')).length, 279, 'the depth 2 packages fill the rest')
+    t.false(dependencies.some(dependency => dependency.startsWith('adepth3-')), 'no depth 3 package is listed')
+    t.deepEqual(dependencies, [...dependencies].sort(), 'the listed packages are sorted')
+    t.end()
+})
+
 test('readAppDependencies logs a warning and lists no package when the app package.json cannot be read', async (t) => {
     const warnings = []
     const originalWarn = loglevel.warn

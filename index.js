@@ -26,7 +26,7 @@ const agentBuilder = new AgentBuilder(config)
     .setLogger(defaultLogger)
 
 const uriStatsConfig = new UriStatsConfigBuilder(config).build()
-if (uriStatsConfig.isUriStatsEnabled()) {
+if (uriStatsConfig.isEnabled()) {
     const uriStatsRepository = new UriStatsRepositoryBuilder(uriStatsConfig).build()
     agentBuilder.addService((dataSender) => {
         const statsMonitor = new UriStatsMonitor(dataSender, uriStatsRepository)
@@ -40,11 +40,11 @@ if (uriStatsConfig.isUriStatsEnabled()) {
     agentBuilder.addEnricher(new TraceCompletionEnricher(uriStatsRepository))
 }
 const sqlStatsConfig = new SqlStatsConfigBuilder(config).build()
-if (sqlStatsConfig.isSqlStatsEnabled()) {
+if (sqlStatsConfig.isEnabled()) {
     agentBuilder.setParsingResultFactory(new UidParsingResultFactory())
 }
 const errorAnalysisConfig = new ErrorAnalysisConfigBuilder(config).build()
-if (errorAnalysisConfig.isErrorAnalysisEnabled()) {
+if (errorAnalysisConfig.isEnabled()) {
     agentBuilder.addEnricher(new ExceptionEnricher(errorAnalysisConfig))
 }
 const agent = agentBuilder.build()

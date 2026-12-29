@@ -47,14 +47,14 @@ class ProcessAgentBuilder extends AgentBuilder {
         super(config)
 
         const uriStatsConfig = new UriStatsConfigBuilder(config).build()
-        if (uriStatsConfig.isUriStatsEnabled()) {
+        if (uriStatsConfig.isEnabled()) {
             this.addEnricher(new TraceCompletionEnricher(new UriStatsRepositoryBuilder(uriStatsConfig).build()))
         }
-        if (new SqlStatsConfigBuilder(config).build().isSqlStatsEnabled()) {
+        if (new SqlStatsConfigBuilder(config).build().isEnabled()) {
             this.setParsingResultFactory(new UidParsingResultFactory())
         }
         const errorAnalysisConfig = new ErrorAnalysisConfigBuilder(config).build()
-        if (errorAnalysisConfig.isErrorAnalysisEnabled()) {
+        if (errorAnalysisConfig.isEnabled()) {
             this.addEnricher(new ExceptionEnricher(errorAnalysisConfig))
         }
     }

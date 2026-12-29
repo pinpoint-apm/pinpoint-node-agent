@@ -201,7 +201,7 @@ test('sendSqlUidMetaData retry', retryTestTimeout, async (t) => {
     process.env['PINPOINT_PROFILER_SQL_STAT'] = 'true'
     const conf = new ConfigBuilder().build()
     const sqlStatsConfig = new SqlStatsConfigBuilder(conf).build()
-    t.true(sqlStatsConfig.isSqlStatsEnabled(), 'profiler SQL Stat is true')
+    t.true(sqlStatsConfig.isEnabled(), 'profiler SQL Stat is true')
 
     const metadataAdaptor = new MetadataAdaptor()
     const dataSender = await buildRetryTestGrpcDataSender(metadataAdaptor)

@@ -676,7 +676,7 @@ test('express should record handler registered with pattern route', (t) => {
   })
 })
 
-test('express should disable uriTemplate/httpMethod enrichment and use null repository when isUriStatsEnabled is false', (t) => {
+test('express should disable uriTemplate/httpMethod enrichment and use null repository when uriStats is disabled', (t) => {
   t.plan(5)
 
   const dataSender = new RecordingDataSender()
@@ -708,7 +708,7 @@ test('express should disable uriTemplate/httpMethod enrichment and use null repo
   })
 })
 
-test('express should keep uriTemplate but skip httpMethod when isUriStatsHttpMethodEnabled is false', (t) => {
+test('express should keep uriTemplate but skip httpMethod when uriStats httpMethod is disabled', (t) => {
   t.plan(5)
 
   const dataSender = new RecordingDataSender()

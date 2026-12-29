@@ -9,7 +9,7 @@ const { ErrorAnalysisConfigBuilder } = require('../../../lib/context/trace/error
 
 test('ErrorAnalysisConfigBuilder should return disabled config when no config', (t) => {
     const config = new ErrorAnalysisConfigBuilder({}).build()
-    t.equal(config.isErrorAnalysisEnabled(), false, 'should be disabled')
+    t.equal(config.isEnabled(), false, 'should be disabled')
     t.equal(config.getMaxDepth(), 10, 'should return default maxDepth')
     t.end()
 })
@@ -18,7 +18,7 @@ test('ErrorAnalysisConfigBuilder should return disabled config when enabled is f
     const config = new ErrorAnalysisConfigBuilder({
         features: { errorAnalysis: { enabled: false } }
     }).build()
-    t.equal(config.isErrorAnalysisEnabled(), false, 'should be disabled')
+    t.equal(config.isEnabled(), false, 'should be disabled')
     t.end()
 })
 
@@ -26,7 +26,7 @@ test('ErrorAnalysisConfigBuilder should return enabled config with defaults', (t
     const config = new ErrorAnalysisConfigBuilder({
         features: { errorAnalysis: {} }
     }).build()
-    t.equal(config.isErrorAnalysisEnabled(), true, 'should be enabled')
+    t.equal(config.isEnabled(), true, 'should be enabled')
     t.equal(config.getMaxDepth(), 10, 'default maxDepth is 10')
     t.end()
 })
@@ -35,7 +35,7 @@ test('ErrorAnalysisConfigBuilder should use custom maxDepth', (t) => {
     const config = new ErrorAnalysisConfigBuilder({
         features: { errorAnalysis: { maxDepth: 5 } }
     }).build()
-    t.equal(config.isErrorAnalysisEnabled(), true, 'should be enabled')
+    t.equal(config.isEnabled(), true, 'should be enabled')
     t.equal(config.getMaxDepth(), 5, 'custom maxDepth is 5')
     t.end()
 })
@@ -45,7 +45,7 @@ test('ErrorAnalysisConfigBuilder should override with env vars', (t) => {
     process.env.PINPOINT_FEATURES_ERROR_ANALYSIS_MAX_DEPTH = '3'
 
     const config = new ErrorAnalysisConfigBuilder({}).build()
-    t.equal(config.isErrorAnalysisEnabled(), true, 'env var enables')
+    t.equal(config.isEnabled(), true, 'env var enables')
     t.equal(config.getMaxDepth(), 3, 'env var maxDepth is 3')
 
     delete process.env.PINPOINT_FEATURES_ERROR_ANALYSIS
@@ -59,7 +59,7 @@ test('ErrorAnalysisConfigBuilder env var false should disable', (t) => {
     const config = new ErrorAnalysisConfigBuilder({
         features: { errorAnalysis: { maxDepth: 5 } }
     }).build()
-    t.equal(config.isErrorAnalysisEnabled(), false, 'env var disables')
+    t.equal(config.isEnabled(), false, 'env var disables')
 
     delete process.env.PINPOINT_FEATURES_ERROR_ANALYSIS
     t.end()

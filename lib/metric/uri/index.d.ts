@@ -2,10 +2,10 @@ import type { Config } from '../../config-builder'
 import type { DataSender } from '../../types'
 
 export interface UriStatsConfig {
-    getUriStatsCapacity(): number
-    isUriStatsHttpMethodEnabled(): boolean
-    isUriStatsUseUserInput(): boolean
-    isUriStatsEnabled(): boolean
+    getCapacity(): number
+    isHttpMethodEnabled(): boolean
+    isUseUserInput(): boolean
+    isEnabled(): boolean
 }
 
 export declare class UriStatsConfigBuilder {

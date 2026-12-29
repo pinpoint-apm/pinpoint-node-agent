@@ -7,7 +7,7 @@ const DateNow = require('../../../lib/support/date-now')
 test('UriStatsRepositoryBuilder nullObject should expose getTimeWindow for monitor compatibility', (t) => {
     t.plan(3)
 
-    const disabledConfig = { isUriStatsEnabled: () => false }
+    const disabledConfig = { isEnabled: () => false }
     const repository = new UriStatsRepositoryBuilder(disabledConfig).build()
 
     t.equal(typeof repository.getTimeWindow, 'function', 'nullObject should expose getTimeWindow')
@@ -23,7 +23,7 @@ test('UriStatsRepositoryBuilder nullObject should expose getTimeWindow for monit
 
 test('UriStatsRepository should store and rotate snapshots using DateNow', (t) => {
     // config mock
-    const config = { isUriStatsEnabled: () => true }
+    const config = { isEnabled: () => true }
     // 30s interval
     const repository = new UriStatsRepository(10, 30000, config)
 
@@ -68,7 +68,7 @@ test('UriStatsRepository should store and rotate snapshots using DateNow', (t) =
 })
 
 test('UriStatsRepository should limit capacity', (t) => {
-    const config = { isUriStatsEnabled: () => true }
+    const config = { isEnabled: () => true }
     const capacity = 2
     const repository = new UriStatsRepository(capacity, 30000, config)
     DateNow.setOffset(0)
@@ -89,7 +89,7 @@ test('UriStatsRepository should limit capacity', (t) => {
 })
 
 test('UriStatsRepository should correctly check for snapshot completed queue and snapshot bucket using URI pattern', (t) => {
-    const config = { isUriStatsEnabled: () => true }
+    const config = { isEnabled: () => true }
     // 30s interval
     const repository = new UriStatsRepository(10, 30000, config)
     DateNow.setOffset(0)

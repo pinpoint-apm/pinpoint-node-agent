@@ -10,7 +10,7 @@ const { UriStatsInfo } = require('../../../lib/metric/uri/uri-stats-info-builder
 const DateNow = require('../../../lib/support/date-now')
 
 test('UriStatsSnapshot histogram logic', (t) => {
-    const config = { isUriStatsEnabled: () => true }
+    const config = { isEnabled: () => true }
     const repository = new UriStatsRepository(1000, 30000, config)
     DateNow.setOffset(0)
 

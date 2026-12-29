@@ -127,7 +127,7 @@ test('koa should record handler registered with pattern route', (t) => {
   })
 })
 
-test('koa should disable uriTemplate/httpMethod enrichment and use null repository when isUriStatsEnabled is false', (t) => {
+test('koa should disable uriTemplate/httpMethod enrichment and use null repository when uriStats is disabled', (t) => {
   t.plan(5)
 
   const dataSender = new RecordingDataSender()
@@ -160,7 +160,7 @@ test('koa should disable uriTemplate/httpMethod enrichment and use null reposito
   })
 })
 
-test('koa should keep uriTemplate and omit httpMethod in TraceRoot when isUriStatsHttpMethodEnabled is false', (t) => {
+test('koa should keep uriTemplate and omit httpMethod in TraceRoot when uriStats httpMethod is disabled', (t) => {
   t.plan(5)
 
   const dataSender = new RecordingDataSender()

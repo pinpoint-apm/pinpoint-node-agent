@@ -76,8 +76,14 @@ test('readAppDependencies lists the installed packages reached through dependenc
 })
 
 test('readAppDependencies lists the 300 packages closest to the app package.json', async (t) => {
+    const warnings = []
+    const originalWarn = loglevel.warn
+    loglevel.warn = function () { warnings.push(Array.from(arguments).join(' ')) }
     const appRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'app-dependencies-'))
-    t.teardown(() => fs.rmSync(appRoot, { recursive: true, force: true }))
+    t.teardown(() => {
+        loglevel.warn = originalWarn
+        fs.rmSync(appRoot, { recursive: true, force: true })
+    })
 
     // 21 direct, 21 x 14 = 294 at depth 2 and 21 at depth 3: 336 packages.
     // The direct ones sort last and the depth 3 ones first, so a cut of the sorted list would keep the depth 3 ones
@@ -102,6 +108,8 @@ test('readAppDependencies lists the 300 packages closest to the app package.json
     t.equal(dependencies.filter(dependency => dependency.startsWith('depth2-')).length, 279, 'the depth 2 packages fill the rest')
     t.false(dependencies.some(dependency => dependency.startsWith('adepth3-')), 'no depth 3 package is listed')
     t.deepEqual(dependencies, [...dependencies].sort(), 'the listed packages are sorted')
+    t.equal(warnings.length, 1, 'one warning for the read')
+    t.match(warnings[0], /^Reading 300 app dependencies took \d+ms$/, 'the warning has the package count and the read time')
     t.end()
 })
 
@@ -119,8 +127,8 @@ test('readAppDependencies logs a warning and lists no package when the app packa
     t.deepEqual(await readAppDependencies(appRootWithoutPackageJson), [], 'an app root without package.json lists no package')
 
     t.equal(warnings.length, 2, 'one warning for each app root')
-    t.true(warnings[0].startsWith('Failed to read the app dependencies: cannot read /no/such/dir/package.json'), 'the warning names the package.json of the app root that does not exist')
-    t.true(warnings[1].startsWith(`Failed to read the app dependencies: cannot read ${path.join(appRootWithoutPackageJson, 'package.json')}`), 'the warning names the missing package.json')
+    t.true(warnings[0].startsWith('Failed to read the app dependencies in /no/such/dir'), 'the warning names the app root that does not exist')
+    t.true(warnings[1].startsWith(`Failed to read the app dependencies in ${appRootWithoutPackageJson}`), 'the warning names the app root without package.json')
     t.end()
 })
 

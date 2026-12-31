@@ -50,8 +50,10 @@ included:
 - Koa: `Router.get` (KOA), then `Asynchronous Invocation` (ASYNC)
 - Next.js: no route row; the calls sit under the root
 
-Pinpoint Web removes an `Asynchronous Invocation` with no row under it from a complete transaction,
-so the route row of a handler that makes no call is `Router.get` alone.
+Pinpoint Web removes an `Asynchronous Invocation` with no row and no error under it from a complete
+transaction, so the route row of a handler that makes no call is `Router.get` alone.
+
+An error that a Koa handler throws is on the `Asynchronous Invocation` of its `Router.get`.
 
 An outgoing HTTP call is three rows, the same for `http.request()` and `fetch()`:
 
@@ -241,7 +243,9 @@ The other calls between apps:
             call tree         Node Server Process  /throw, http.status.code 500
               Express           Router.get
                                 Router.use  error, Error: qa route throws
-              Koa               Router.get  error, Error: qa route throws
+              Koa               Router.get
+                                  Asynchronous Invocation  (ASYNC), error
+                                    Error: qa route throws
               Next.js           no rows under the root
             Error Analysis    Express, Koa: 1 error, class Error, message qa route throws,
                               URI template /throw
@@ -354,10 +358,13 @@ The other calls between apps:
                               /call-<app>-then-throw with an error mark, the called app's /downstream
                               without one
             call tree         Node Server Process  /call-<app>-then-throw, http.status.code 500
-                                the rows of scenario 23 for the called app
-              Express           Router.use  error, Error: qa caller throws after the call
-              Koa               Router.get  error, Error: qa caller throws after the call
-              Next.js           no error row
+              Express           the rows of scenario 23 for the called app
+                                Router.use  error, Error: qa caller throws after the call
+              Koa               Router.get
+                                  Asynchronous Invocation  (ASYNC), error
+                                    Error: qa caller throws after the call
+                                    the http.request rows of scenario 23 for the called app
+              Next.js           the rows of scenario 23 for the called app, no error row
             Error Analysis    Express, Koa: 1 error on the caller, class Error,
                               message qa caller throws after the call,
                               URI template /call-<app>-then-throw

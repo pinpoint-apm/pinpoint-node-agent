@@ -75,6 +75,10 @@ test(`connection with query`, async (t) => {
         })
         connection.query('SELECT * FROM `member` WHERE id = ?', ['a'])
         connection.query('SELECT ?, ?, ?', ['a', null, Object.create(null)], function () {})
+        connection.query('SELECT * FROM `member` WHERE name = ? AND id = ?', ['x'.repeat(2000), 'b'], function () {})
+        connection.query(`SELECT * FROM \`member\` WHERE id IN (${Array(200).fill('?').join(', ')})`, Array(200).fill('abcdefgh'), function () {})
+        connection.query('SELECT * FROM `member` WHERE id IN (?)', [Array(200).fill('abcdefgh')], function () {})
+        connection.query('SELECT * FROM `member` WHERE id IN (?) OR name IN (?)', [Array(100).fill('abcdefgh'), Array(100).fill('abcdefgh')], function () {})
         connection.query('SELECT * FROM `member` WHERE id = ?', 'c', async function (error, results) {
             if (error) throw error
 
@@ -176,6 +180,10 @@ test(`connection with query`, async (t) => {
 
             t.equal(span.spanEventList[8].annotations[0].value.stringValue2, 'a', 'the query annotation of a query without a callback has the bind value')
             t.equal(span.spanEventList[9].annotations[0].value.stringValue2, 'a, , ', 'null and an object without toString keep their places as empty bind values')
+            t.equal(span.spanEventList[10].annotations[0].value.stringValue2, `${'x'.repeat(64)}...(2000), b`, 'a bind value keeps its first 64 characters and its length')
+            t.equal(span.spanEventList[11].annotations[0].value.stringValue2, `${'abcdefgh, '.repeat(103)}...(200)`, 'the bind values stop at 1024 characters with the value count')
+            t.equal(span.spanEventList[12].annotations[0].value.stringValue2, `${'abcdefgh, '.repeat(103)}...(200)`, 'the bind values of a nested array stop at 1024 characters with the value count')
+            t.equal(span.spanEventList[13].annotations[0].value.stringValue2, `${'abcdefgh, '.repeat(103)}...(200)`, 'the bind values of two nested arrays stop at 1024 characters with the count of all values')
 
             t.end()
         })

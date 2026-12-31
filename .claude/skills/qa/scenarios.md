@@ -590,3 +590,22 @@ optional at release QA.
                               the app, without the packages linked outside that directory and
                               the packages installed only as peerDependencies
 ```
+
+### 12. Long bind values
+
+```text
+49. A route that inserts 10,000 members with one mysql2 query
+   request  GET /mysql2-bulk-insert
+   expect   transaction list  1 row, URL /mysql2-bulk-insert, no error mark
+            call tree         the rows of scenario 7, with
+                              SQL            INSERT INTO member (id, name) VALUES ?
+                                             ON DUPLICATE KEY UPDATE name = VALUES(name)
+                              SQL-BindValue  a1, name1, a2, name2, ... , a80, name80, a81, ...(20000)
+
+50. A route that queries PostgreSQL with a 2000-character value and a list of 200 ids
+   request  GET /pg-long-bind-values
+   expect   transaction list  1 row, URL /pg-long-bind-values, no error mark
+            call tree         the rows of scenario 9, with
+                              SQL            SELECT id FROM member WHERE name = $1 OR id = ANY($2)
+                              SQL-BindValue  64 x, then ...(2000), a1, a2, ... , a176, a177, ...(201)
+```

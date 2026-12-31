@@ -27,10 +27,12 @@ module.exports = {
     fetchLocalhostClosedPort: () => fetchUrl(localhostClosedPort()),
     mysql2: () => query(() => databases.mysql2.query('SELECT id, name FROM member WHERE id = ?', ['a'])),
     mysql2Error: () => query(() => databases.mysql2.query('SELECT id FROM no_such_table')),
+    mysql2BulkInsert: () => query(() => databases.mysql2.query('INSERT INTO member (id, name) VALUES ? ON DUPLICATE KEY UPDATE name = VALUES(name)', [members(10000)])),
     pg: () => query(() => databases.pg.query('SELECT id, name FROM member WHERE id = $1', ['a'])),
     pgError: () => query(() => databases.pg.query('SELECT id FROM no_such_table')),
     pgClient: () => query(() => withPgClient((client) => client.query('SELECT id, name FROM member WHERE id = $1', ['a']))),
     pgClientError: () => query(() => withPgClient((client) => client.query('SELECT id FROM no_such_table'))),
+    pgLongBindValues: () => query(() => databases.pg.query('SELECT id FROM member WHERE name = $1 OR id = ANY($2)', ['x'.repeat(2000), members(200).map(([id]) => id)])),
     redis: () => query(() => new Promise((resolve, reject) => databases.redis.set('qa-redis', 'value', (error) => error ? reject(error) : resolve()))),
     ioredis: () => query(() => databases.ioredis.set('qa-ioredis', 'value')),
     mongodb: () => query(() => databases.mongodb.db('test').collection('member').findOne({ id: 'a' })),
@@ -96,6 +98,10 @@ async function fetchUrl(url, options) {
     } catch (error) {
         return { status: 502, body: { code: error.cause?.code ?? error.name } }
     }
+}
+
+function members(length) {
+    return Array.from({ length }, (_, index) => [`a${index + 1}`, `name${index + 1}`])
 }
 
 async function query(call) {

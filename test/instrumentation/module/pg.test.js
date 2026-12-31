@@ -111,6 +111,14 @@ test(`Client multiple queries with parameters`, async (t) => {
 
         client.query('SELECT id FROM member WHERE name = $1 AND email = $2', ['name1', querystring.parse('keyword=node')])
 
+        client.query('SELECT id FROM member WHERE name = $1 AND id = $2', ['x'.repeat(2000), 'b'])
+
+        client.query(`SELECT id FROM member WHERE id IN (${Array.from({ length: 200 }, (_, index) => `$${index + 1}`).join(', ')})`, Array(200).fill('abcdefgh'))
+
+        client.query('SELECT id FROM member WHERE id = ANY($1)', [Array(200).fill('abcdefgh')])
+
+        client.query('SELECT id FROM member WHERE id = ANY($1) OR name = ANY($2)', [Array(100).fill('abcdefgh'), Array(100).fill('abcdefgh')])
+
         client.query('DELETE FROM member WHERE id = $1', ['c'], function (error) {
             if (error) throw error
 
@@ -125,7 +133,7 @@ test(`Client multiple queries with parameters`, async (t) => {
             event.serviceType === pgExecuteQueryServiceType.getCode()
         )
 
-        t.equal(querySpanEvents.length, 7, 'Should have 7 query span events')
+        t.equal(querySpanEvents.length, 11, 'Should have 11 query span events')
 
         // Verify INSERT query with parameters
         let insertQuerySpanEvent = querySpanEvents[1]
@@ -156,6 +164,18 @@ test(`Client multiple queries with parameters`, async (t) => {
         actualQueryAnnotation = querySpanEvents[5].annotations[0]
         t.equal(actualQueryAnnotation?.value.intValue, actualParsingResult.sqlId, 'sqlId of a query with an object without toString')
         t.equal(actualQueryAnnotation?.value.stringValue2, 'name1, ', 'an object without toString keeps its place as an empty bind value')
+
+        actualQueryAnnotation = querySpanEvents[6].annotations[0]
+        t.equal(actualQueryAnnotation.value.stringValue2, `${'x'.repeat(64)}...(2000), b`, 'a bind value keeps its first 64 characters and its length')
+
+        actualQueryAnnotation = querySpanEvents[7].annotations[0]
+        t.equal(actualQueryAnnotation.value.stringValue2, `${'abcdefgh, '.repeat(103)}...(200)`, 'the bind values stop at 1024 characters with the value count')
+
+        actualQueryAnnotation = querySpanEvents[8].annotations[0]
+        t.equal(actualQueryAnnotation.value.stringValue2, `${'abcdefgh, '.repeat(103)}...(200)`, 'the bind values of a nested array stop at 1024 characters with the value count')
+
+        actualQueryAnnotation = querySpanEvents[9].annotations[0]
+        t.equal(actualQueryAnnotation.value.stringValue2, `${'abcdefgh, '.repeat(103)}...(200)`, 'the bind values of two nested arrays stop at 1024 characters with the count of all values')
 
         client.end()
         t.end()

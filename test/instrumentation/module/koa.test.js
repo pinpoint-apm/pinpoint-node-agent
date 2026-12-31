@@ -23,6 +23,7 @@ const http = require('http')
 const https = require('https')
 const { once } = require('node:events')
 const RecordingDataSender = require('../../support/recording-data-sender')
+const { sendRequestOverRawSocket } = require('../../support/raw-http-client')
 const TraceContext = require('../../../lib/context/trace-context')
 const SpanEventRecorder = require('../../../lib/context/trace/span-event-recorder')
 const SpanRecorder = require('../../../lib/context/trace/span-recorder')
@@ -615,6 +616,56 @@ test('Koa: a fetch() in a setTimeout callback of a route handler stays under Rou
   t.equal(asyncInvocation.apiId, defaultPredefinedMethodDescriptorRegistry.asyncInvocationDescriptor.apiId, 'the SpanChunk linked by the asyncEvent of Router.get starts with the Asynchronous Invocation')
   t.equal(fetchA.serviceType, ServiceType.asyncHttpClientInternal.getCode(), 'fetch a is the fetch() in the setTimeout callback')
   t.equal(fetchA.depth, 2, 'fetch a is at depth 2 under the Asynchronous Invocation')
+  t.end()
+})
+
+test('Koa: the fetch() calls of a route handler stay under Router.get when the client disconnects before the response', async (t) => {
+  const dataSender = new RecordingDataSender()
+  const agent = new ProcessAgentBuilder().setDataSender(dataSender).build()
+  const targetServer = http.createServer((req, res) => res.end('target')).listen(0)
+  await once(targetServer, 'listening')
+  const targetUrl = `http://localhost:${targetServer.address().port}/`
+
+  let client
+  let traceRoot
+  let handlerEnded
+  const app = new Koa()
+  const router = new Router()
+  router.get('/orders', async (ctx) => {
+    traceRoot = agent.currentTraceObject().getTraceRoot()
+    const responseClosed = once(ctx.res, 'close')
+    await (await fetch(targetUrl)).text()
+    client.destroy()
+    await responseClosed
+    await (await fetch(targetUrl)).text()
+    ctx.body = 'orders'
+  })
+  app.use(async (ctx, next) => {
+    await next()
+    handlerEnded()
+  })
+  app.use(router.routes())
+  const server = app.listen(0)
+  await once(server, 'listening')
+  await new Promise(resolve => {
+    handlerEnded = resolve
+    client = sendRequestOverRawSocket(server.address().port, '/orders')
+  })
+  const span = await dataSender.waitForSpan(traceRoot)
+  server.close()
+  targetServer.close()
+
+  t.equal(span.spanEventList.length, 1, 'the PSpan has Router.get')
+  const routeSpanEvent = span.spanEventList[0]
+  t.equal(routeSpanEvent.serviceType, ServiceType.koa.getCode(), 'the span event is the Koa route')
+
+  const handlerSpanEvents = dataSender.findAsyncInvocationSpanEvents(routeSpanEvent)
+  t.equal(handlerSpanEvents.length, 3, 'the Asynchronous Invocation of Router.get has the two fetch() span events')
+  const [asyncInvocation, fetchBefore, fetchAfter] = handlerSpanEvents
+  t.equal(asyncInvocation.apiId, defaultPredefinedMethodDescriptorRegistry.asyncInvocationDescriptor.apiId, 'the SpanChunk linked by the asyncEvent of Router.get starts with the Asynchronous Invocation')
+  t.equal(fetchBefore.serviceType, ServiceType.asyncHttpClientInternal.getCode(), 'the fetch() before the disconnect is recorded')
+  t.equal(fetchAfter.serviceType, ServiceType.asyncHttpClientInternal.getCode(), 'the fetch() after the disconnect is recorded')
+  t.equal(span.traceRoot.getShared().getErrorCode(), undefined, 'client disconnect does not mark the error code')
   t.end()
 })
 

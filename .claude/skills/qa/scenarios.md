@@ -391,7 +391,7 @@ The other calls between apps:
    request  GET /call-<app>-abort for both other apps
    expect   transaction list  2 rows with the same transaction id: the caller's /call-<app>-abort
                               with an error mark, about 100 ms; the called app's /downstream-slow
-                              without one, about 1 s
+                              without one, about 100 ms
             call tree         Node Server Process  /call-<app>-abort, http.status.code 502
                                 <route row>
                                   http.request  (ASYNC_HTTP_CLIENT)
@@ -400,7 +400,7 @@ The other calls between apps:
                                         http.request(): AbortError: The operation was aborted
                                         fetch(): TimeoutError: The operation was aborted due to timeout
                                         Node Server Process  /downstream-slow of the called app,
-                                                             http.status.code 200
+                                                             http.status.code 200 (Koa: 404)
             Error Analysis    1 error on the caller, URI template /call-<app>-abort (Next.js: null):
                               http.request(): class AbortError, message The operation was aborted,
                               with the cause TimeoutError
@@ -615,4 +615,16 @@ optional at release QA.
             call tree         the rows of scenario 9, with
                               SQL            SELECT id FROM member WHERE name = $1 OR id = ANY($2)
                               SQL-BindValue  64 x, then ...(2000), a1, a2, ... , a176, a177, ...(201)
+```
+
+### 13. Client disconnects
+
+```text
+51. A client that cancels a file download
+   request  GET /download, the client closes the connection after the first bytes
+   expect   transaction list  1 row, URL /download, no error mark
+            call tree         Node Server Process  /download, http.status.code 200
+                                Express, Koa: Router.get
+            Error Analysis    no error
+            Inspector         Active Trace back to 0
 ```

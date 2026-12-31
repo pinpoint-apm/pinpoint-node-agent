@@ -37,6 +37,7 @@ app.get('/user-input-uri', (req, res) => {
     req['pinpoint.metric.uri-template'] = '/user/input/uri'
     res.json({ ok: true })
 })
+app.get('/download', (req, res) => res.sendFile(process.execPath))
 const admin = express()
 admin.get('/users/:id', async (req, res) => {
     const { status, body } = await calls.fetchOk()

@@ -387,7 +387,18 @@ test('Should record ExceptionMetaData with uriTemplate when route throws in Koa'
         httpAgent: new http.Agent({ keepAlive: false }),
         httpsAgent: new https.Agent({ keepAlive: false }),
       })
-      await dataSender.waitForSpan(traceRoot)
+      const span = await dataSender.waitForSpan(traceRoot)
+      t.equal(span.spanEventList.length, 1, 'the PSpan has Router.get')
+      const routeSpanEvent = span.spanEventList[0]
+      t.equal(routeSpanEvent.serviceType, ServiceType.koa.getCode(), 'the span event is the Koa route')
+      t.notOk(routeSpanEvent.exceptionInfo, 'Router.get has no error')
+
+      const handlerSpanEvents = dataSender.findAsyncInvocationSpanEvents(routeSpanEvent)
+      t.equal(handlerSpanEvents.length, 1, 'the SpanChunk linked by the asyncEvent of Router.get has one span event')
+      const asyncInvocation = handlerSpanEvents[0]
+      t.equal(asyncInvocation.apiId, defaultPredefinedMethodDescriptorRegistry.asyncInvocationDescriptor.apiId, 'the span event is the Asynchronous Invocation')
+      t.true(/^Error: koa exception test/.test(asyncInvocation.exceptionInfo?.stringValue), 'the Asynchronous Invocation has the error of the handler')
+
       const actualExceptionMetaData = dataSender.findExceptionMetaData(traceRoot)?.valueOfProtocolBuffer()
       t.ok(actualExceptionMetaData, 'ExceptionMetaData should be sent')
 

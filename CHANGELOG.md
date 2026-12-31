@@ -11,6 +11,7 @@ All notable changes to Pinpoint Node.js agent will be documented in this file.
 - [[#636](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/636)] A failed `pg` `client.query()` without a callback records its error; the SQL and bind values are recorded for a query without a callback and for a query config object
 - [[#636](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/636)] `mysql`, `mysql2` and `pg` bind values are separated by `, `, so a `null` bind value keeps its place in Pinpoint Web
 - [[#650](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/650)] `mysql`, `mysql2` and `pg` bind values are limited as in the Java agent: 64 characters for each value and 1024 characters for a query
+- [[#690](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/690)] The error of a Koa route handler is recorded on its Asynchronous Invocation instead of `Router.get`
 
 ## [2.0.0] - 2026-11-30
 ### Added

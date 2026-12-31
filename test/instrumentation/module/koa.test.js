@@ -425,6 +425,31 @@ test('Should record ExceptionMetaData with uriTemplate when route throws in Koa'
   })
 })
 
+test('Koa: the error of a route handler has the URI template that the app sets', async (t) => {
+  const dataSender = new RecordingDataSender()
+  const agent = new ProcessAgentBuilder().setDataSender(dataSender).build()
+
+  let traceRoot
+  const app = new Koa()
+  app.silent = true
+  const router = new Router()
+  router.get('/orders/:id', async (ctx) => {
+    traceRoot = agent.currentTraceObject().getTraceRoot()
+    ctx.req['pinpoint.metric.uri-template'] = '/user/input'
+    throw new Error('koa exception test')
+  })
+  app.use(router.routes())
+  const server = app.listen(0)
+  await once(server, 'listening')
+  await (await fetch(`http://localhost:${server.address().port}/orders/1`)).text()
+  await dataSender.waitForSpan(traceRoot)
+  server.close()
+
+  const actualExceptionMetaData = dataSender.findExceptionMetaData(traceRoot).valueOfProtocolBuffer()
+  t.equal(actualExceptionMetaData.getUritemplate(), '/user/input', 'ExceptionMetaData has the URI template that the app sets, not the route path')
+  t.end()
+})
+
 test('Should count failure in URI stats for DisableTrace in Koa', function (t) {
   const agent = nullDataSenderAgent({
     sampling: { enable: false },

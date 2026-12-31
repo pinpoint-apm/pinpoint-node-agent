@@ -1,5 +1,6 @@
 'use strict'
 
+const fs = require('node:fs')
 const Koa = require('koa')
 const Router = require('koa-router')
 const calls = require('./calls')
@@ -39,6 +40,9 @@ route('/fetch-in-timer', calls.fetchInTimer)
 router.get('/user-input-uri', (ctx) => {
     ctx.req['pinpoint.metric.uri-template'] = '/user/input/uri'
     ctx.body = { ok: true }
+})
+router.get('/download', (ctx) => {
+    ctx.body = fs.createReadStream(process.execPath)
 })
 const v2 = new Router()
 v2.get('/v2/users/:id', async (ctx) => {

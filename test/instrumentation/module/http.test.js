@@ -7,7 +7,10 @@
 const test = require('tape')
 const { ProcessAgentBuilder, startAgent, nullDataSenderAgent } = require('../../support/process-agent-builder')
 startAgent()
+const { once } = require('node:events')
+const fs = require('node:fs')
 const http = require('node:http')
+const { pipeline } = require('node:stream')
 const { TestGrpcDataSenderBuilder, SpanAdaptor, MetadataAdaptor } = require('../../support/test-grpc-data-sender')
 const axios = require('axios')
 const defaultPredefinedMethodDescriptorRegistry = require('../../../lib/constant/default-predefined-method-descriptor-registry')
@@ -99,6 +102,59 @@ test('http should not mark a client disconnect before the response as an error',
     server.listen(0, () => {
         client = sendRequestOverRawSocket(server.address().port, '/')
     })
+})
+
+test('http should complete the trace when the client disconnects during a file download', async (t) => {
+    const dataSender = new RecordingDataSender()
+    const agent = new ProcessAgentBuilder().setDataSender(dataSender).build()
+
+    let traceRoot
+    let responseClosed
+    const server = http.createServer((req, res) => {
+        traceRoot = agent.currentTraceObject().getTraceRoot()
+        responseClosed = once(res, 'close')
+        pipeline(fs.createReadStream(process.execPath), res, () => {})
+    })
+    t.teardown(() => server.close())
+    await new Promise(resolve => server.listen(0, resolve))
+
+    const client = sendRequestOverRawSocket(server.address().port, '/')
+    await once(client, 'data')
+    client.destroy()
+    await responseClosed
+
+    const span = dataSender.findSpan(traceRoot)
+    t.ok(span, 'the span is sent')
+    t.equal(span.annotations[0].key, annotationKey.HTTP_STATUS_CODE.getCode(), 'HTTP status code annotation is recorded')
+    t.equal(span.annotations[0].value, 200, 'HTTP status code is 200')
+    t.equal(span.traceRoot.getShared().getErrorCode(), undefined, 'client disconnect does not mark the error code')
+    t.end()
+})
+
+test('http should complete the trace when the application writes after the response ends', async (t) => {
+    const dataSender = new RecordingDataSender()
+    const agent = new ProcessAgentBuilder().setDataSender(dataSender).build()
+
+    let traceRoot
+    let responseClosed
+    const server = http.createServer((req, res) => {
+        traceRoot = agent.currentTraceObject().getTraceRoot()
+        responseClosed = new Promise(resolve => res.once('close', resolve))
+        res.end('ok')
+        res.write('late')
+    })
+    t.teardown(() => server.close())
+    await new Promise(resolve => server.listen(0, resolve))
+
+    const response = await fetch(`http://localhost:${server.address().port}/`)
+    t.equal(await response.text(), 'ok', 'the client receives the response')
+    await responseClosed
+
+    const span = dataSender.findSpan(traceRoot)
+    t.ok(span, 'the span is sent')
+    t.equal(span.annotations[0].value, 200, 'HTTP status code is 200')
+    t.equal(span.traceRoot.getShared().getErrorCode(), undefined, 'a late write does not mark the error code')
+    t.end()
 })
 
 test('http handles the request without a trace when the agent fails to make the trace', (t) => {

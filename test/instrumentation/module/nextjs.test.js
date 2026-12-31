@@ -8,11 +8,12 @@
 
 const test = require('tape')
 const path = require('path')
-const { startMySql } = require('../../support/shared-containers')
+const { startMySql, startPostgreSql } = require('../../support/shared-containers')
 const testAppDir = path.join(__dirname, '../../fixtures/nextjs-app-router')
 const fs = require('fs')
 const ServiceType = require('../../../lib/context/service-type')
 const mysqlExecuteQueryServiceType = require('../../../lib/instrumentation/module/mysql/mysql-execute-query-service-type')
+const pgExecuteQueryServiceType = require('../../../lib/instrumentation/module/pg/pg-execute-query-service-type')
 const net = require('node:net')
 const { once } = require('node:events')
 const grpc = require('@grpc/grpc-js')
@@ -27,6 +28,7 @@ const { ParentTraceHeader } = require('../../fixtures/parent-trace-header')
 const { User } = require('../../support/user')
 
 let container
+let postgreSqlContainer
 let spanCollector
 let spanCollectorPort
 let receivedSpans = []
@@ -35,7 +37,7 @@ let receivedStats = []
 let receivedExceptionMetaData = []
 let nextServerStdout = ''
 test('setup', async (t) => {
-    container = await startMySql()
+    [container, postgreSqlContainer] = await Promise.all([startMySql(), startPostgreSql()])
     t.pass('setup complete')
     t.end()
 })
@@ -189,6 +191,7 @@ test('Next.JS Production Server start', (suite) => {
                     DB_PORT: container.getPort(3306),
                     DB_USER: container.getUsername(),
                     DB_PASSWORD: container.getUserPassword(),
+                    PG_URL: postgreSqlContainer.getConnectionUri(),
                     NEXT_TELEMETRY_DISABLED: '1',
                     PINPOINT_APPLICATION_NAME: 'nextjs.test.js',
                     PINPOINT_SERVICE_NAME: 'next.js.service',
@@ -484,6 +487,37 @@ test('Next.js: a mysql2 query that fails in an API route records the error on th
     t.end()
 })
 
+test('Next.js: a pg client.query() without a callback in an API route has its Asynchronous Invocation, with the error when it fails', async (t) => {
+    receivedSpans = []
+    receivedSpanChunks = []
+    receivedExceptionMetaData = []
+    const response = await fetch('http://127.0.0.1:3000/api/pg-error')
+    t.equal(response.status, 500, 'the API route responds 500 after the query fails')
+    t.equal((await response.json()).message, 'relation "no_such_table" does not exist', 'the API route catches the error of the query')
+
+    const span = await waitForSpan((s) => s.getAcceptevent()?.getRpc()?.includes('/api/pg-error'), 10000)
+    const querySpanEvents = span.getSpaneventList().filter((spanEvent) => spanEvent.getServicetype() === pgExecuteQueryServiceType.getCode())
+    t.equal(querySpanEvents.length, 2, 'the query before the await and the query after it are both under the root')
+    const [succeededQuerySpanEvent, querySpanEvent] = querySpanEvents
+
+    const resultSpanChunk = await waitForSpanChunk((spanChunk) => spanChunk.getLocalasyncid()?.getAsyncid() === succeededQuerySpanEvent.getAsyncevent(), 10000)
+    t.equal(resultSpanChunk.getSpaneventList()[0].getServicetype(), ServiceType.async.getCode(), 'the query that succeeds has its Asynchronous Invocation')
+    t.notOk(resultSpanChunk.getSpaneventList()[0].getExceptioninfo(), 'the Asynchronous Invocation of the query that succeeds has no error')
+
+    t.notOk(querySpanEvent.getExceptioninfo(), 'the query span event has no error, because the query returns before its result')
+    const errorSpanChunk = await waitForSpanChunk((spanChunk) => spanChunk.getLocalasyncid()?.getAsyncid() === querySpanEvent.getAsyncevent(), 10000)
+    const asyncInvocationSpanEvent = errorSpanChunk.getSpaneventList().find((spanEvent) => spanEvent.getServicetype() === ServiceType.async.getCode())
+    t.ok(asyncInvocationSpanEvent.getExceptioninfo(), 'the Asynchronous Invocation span event of the query has the error of the failed query')
+
+    await waitForExceptionMetaData((e) => e.getTransactionid().getSequence() === span.getTransactionid().getSequence(), 10000)
+    const actualExceptions = receivedExceptionMetaData
+        .filter((e) => e.getTransactionid().getSequence() === span.getTransactionid().getSequence())
+        .flatMap((e) => e.getExceptionsList())
+    t.equal(actualExceptions.length, 1, 'ExceptionMetaData has one exception')
+    t.equal(actualExceptions[0].getExceptionmessage(), 'relation "no_such_table" does not exist', 'ExceptionMetaData exception is the error of the failed query')
+    t.end()
+})
+
 test('Next.js: an API route records the fetch() before and after its first await at depth 1, with no route span event', async (t) => {
     receivedSpans = []
     receivedSpanChunks = []
@@ -746,7 +780,8 @@ test('Next.js: AgentStat sends the transaction count and response time of comple
 
         await fetch('http://127.0.0.1:3000/api/custom-uri')
         await fetch('http://127.0.0.1:3000/api/custom-uri')
-        await fetch('http://127.0.0.1:3000/api/custom-uri')
+        // responds after a 10 ms timer, while custom-uri can respond within 1 ms and record 0
+        await fetch('http://127.0.0.1:3000/api/fetch-in-timer?target=data:,ok')
 
         // A stat collected before the requests can arrive after them, so wait for the count instead of the next stat
         const agentStats = await waitForAgentStats(1, 15000, (stats) => sumOfSampledCount(stats) >= 3)

@@ -163,7 +163,7 @@ test(`connection with query`, async (t) => {
             t.equal(actualQueryAnnotation.key, annotationKey.SQL_ID.getCode(), 'the query annotation key')
             t.equal(actualQueryAnnotation.value.intValue, actualParsingResult.sqlId, 'the query annotation value')
             t.equal(actualQueryAnnotation.value.stringValue1, '', 'the query annotation value stringValue1 is sql normalizedSql parsedParameters')
-            t.equal(actualQueryAnnotation.value.stringValue2, 'c,cname,2023-08-18', 'the query annotation value stringValue2 is bind value')
+            t.equal(actualQueryAnnotation.value.stringValue2, 'c, cname, 2023-08-18', 'the query annotation value stringValue2 is bind value')
             t.equal(actualParsingResult.sql.normalizedSql, 'INSERT INTO `member` (id, name, joined) VALUES (?, ?, ?)', 'the query annotation sql normalizedSql')
 
             const beginTransactionAnnotation = span.spanEventList[6].annotations[0]
@@ -175,7 +175,7 @@ test(`connection with query`, async (t) => {
             t.equal(queryOptionsAnnotation.value.stringValue2, 'b', 'the query options annotation bind value is the values argument')
 
             t.equal(span.spanEventList[8].annotations[0].value.stringValue2, 'a', 'the query annotation of a query without a callback has the bind value')
-            t.equal(span.spanEventList[9].annotations[0].value.stringValue2, 'a,,', 'null and an object without toString keep their places as empty bind values')
+            t.equal(span.spanEventList[9].annotations[0].value.stringValue2, 'a, , ', 'null and an object without toString keep their places as empty bind values')
 
             t.end()
         })

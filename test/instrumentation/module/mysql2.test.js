@@ -98,7 +98,7 @@ test(`getConnection query hooking`, async (t) => {
             t.equal(actualQueryAnnotation.key, annotationKey.SQL_ID.getCode(), 'key in query annotation')
             t.equal(actualQueryAnnotation.value.intValue, actualParsingResult.sqlId, 'intValue in query annotation')
             t.equal(actualQueryAnnotation.value.stringValue1, '', 'stringValue1 in query annotation')
-            t.equal(actualQueryAnnotation.value.stringValue2, 'c,cname,2023-08-18', 'stringValue2 in query annotation')
+            t.equal(actualQueryAnnotation.value.stringValue2, 'c, cname, 2023-08-18', 'stringValue2 in query annotation')
             t.equal(actualParsingResult.sql.normalizedSql, 'INSERT INTO member (id, name, joined) VALUES (?, ?, ?)', 'normalizedSql in query annotation')
 
             actualBuilder = new MethodDescriptorBuilder('query')
@@ -114,7 +114,7 @@ test(`getConnection query hooking`, async (t) => {
             t.equal(actualQueryAnnotation.key, annotationKey.SQL_ID.getCode(), 'key in query annotation')
             t.equal(actualQueryAnnotation.value.intValue, actualParsingResult.sqlId, 'intValue in query annotation')
             t.equal(actualQueryAnnotation.value.stringValue1, '', 'stringValue1 in query annotation')
-            t.equal(actualQueryAnnotation.value.stringValue2, 'cname2,c', 'stringValue2 in query annotation')
+            t.equal(actualQueryAnnotation.value.stringValue2, 'cname2, c', 'stringValue2 in query annotation')
             t.equal(actualParsingResult.sql.normalizedSql, 'UPDATE member SET name = ? WHERE id = ?', 'normalizedSql in query annotation')
 
             actualBuilder = new MethodDescriptorBuilder('query')

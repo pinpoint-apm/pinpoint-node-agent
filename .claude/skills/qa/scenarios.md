@@ -83,7 +83,7 @@ The other calls between apps:
 | `/call-<app>-then-throw` | calls `/downstream`, then throws; Express passes the error to `next()` | answers |
 | `/call-<app>-fetch-fail` | calls `/downstream-fetch-fail` | `fetch()` to `CLOSED_PORT`, answers 502 |
 | `/call-<app>-abort` | calls `/downstream-slow` and aborts after 100 ms, answers 502 | answers after 1 s |
-| `/call-<app>-databases` | calls `/downstream-databases` | runs the queries of scenarios 7, 9, 12 and 8 in that order, answers 200 |
+| `/call-<app>-databases` | calls `/downstream-databases` | runs the queries of scenarios 7, 9, 14 and 8 in that order, answers 200 |
 
 ## Scenarios
 
@@ -191,28 +191,37 @@ The other calls between apps:
             Error Analysis    1 error, class error, message relation "no_such_table" does not exist,
                               URI template /pg-error (Next.js: null)
 
-11. A route that sets a key with redis
+11. A route that queries PostgreSQL with client.query() and no callback
+   request  GET /pg-client
+   expect   the same rows as scenario 9, with URL /pg-client
+
+12. A route whose client.query() without a callback fails
+   request  GET /pg-client-error
+   expect   the same rows as scenario 10, with URL and URI template /pg-client-error
+            (Next.js: null)
+
+13. A route that sets a key with redis
    request  GET /redis
    expect   transaction list  1 row, URL /redis, no error mark
             call tree         Node Server Process  /redis, http.status.code 200
                                 <route row>
                                   RedisClient.set  (REDIS)
 
-12. A route that sets a key with ioredis
+14. A route that sets a key with ioredis
    request  GET /ioredis
    expect   transaction list  1 row, URL /ioredis, no error mark
             call tree         Node Server Process  /ioredis, http.status.code 200
                                 <route row>
                                   Redis.set  (REDIS)
 
-13. A route that finds a MongoDB document
+15. A route that finds a MongoDB document
    request  GET /mongodb
    expect   transaction list  1 row, URL /mongodb, no error mark
             call tree         Node Server Process  /mongodb, http.status.code 200
                                 <route row>
                                   MongoClient.find  (MONGO)
 
-14. A route that runs fetch() and a mysql2 query at the same time
+16. A route that runs fetch() and a mysql2 query at the same time
    request  GET /parallel
    expect   transaction list  1 row, URL /parallel, no error mark
             call tree         Node Server Process  /parallel, http.status.code 200
@@ -226,7 +235,7 @@ The other calls between apps:
 ### 3. Route handlers
 
 ```text
-15. A route that throws
+17. A route that throws
    request  GET /throw
    expect   transaction list  1 row, URL /throw, error mark
             call tree         Node Server Process  /throw, http.status.code 500
@@ -238,7 +247,7 @@ The other calls between apps:
                               URI template /throw
                               Next.js: no error
 
-16. A route that awaits three fetch() calls in a row
+18. A route that awaits three fetch() calls in a row
    request  GET /fetch-after-await
    expect   transaction list  1 row, URL /fetch-after-await, no error mark
             call tree         Node Server Process  /fetch-after-await, http.status.code 200
@@ -247,11 +256,11 @@ The other calls between apps:
                                   three times, all under the same <route row>
             Error Analysis    no error
 
-17. A route that calls fetch() in a setTimeout callback
+19. A route that calls fetch() in a setTimeout callback
    request  GET /fetch-in-timer
    expect   the same rows as scenario 2, with URL /fetch-in-timer
 
-18. A middleware that awaits, calls fetch() and then next() (Express)
+20. A middleware that awaits, calls fetch() and then next() (Express)
    request  GET /middleware-await
    expect   transaction list  1 row, URL /middleware-await, no error mark
             call tree         Node Server Process  /middleware-await, http.status.code 200
@@ -261,7 +270,7 @@ The other calls between apps:
                                 Router.get  (EXPRESS)
             Error Analysis    no error
 
-19. A route of a mounted Express sub-app (Express)
+21. A route of a mounted Express sub-app (Express)
    request  GET /admin/users/1
    expect   transaction list  1 row, URL /admin/users/1, no error mark
             call tree         Node Server Process  /admin/users/1, http.status.code 200
@@ -272,7 +281,7 @@ The other calls between apps:
                                         the rows of an outgoing HTTP call to 127.0.0.1:TARGET_PORT/
             URI stats         a row /users/:id
 
-20. A Koa route that dispatches to the routes of another router (Koa)
+22. A Koa route that dispatches to the routes of another router (Koa)
    request  GET /v2/users/1
    expect   transaction list  1 row, URL /v2/users/1, no error mark
             call tree         Node Server Process  /v2/users/1, http.status.code 200
@@ -287,7 +296,7 @@ The other calls between apps:
 ### 4. Calls between apps
 
 ```text
-21. A route that calls another app
+23. A route that calls another app
    request  GET /call-<app> for both other apps
    expect   transaction list  2 rows with the same transaction id: the caller's /call-<app> and
                               the called app's /downstream, no error mark
@@ -307,7 +316,7 @@ The other calls between apps:
                               pinpoint-host 127.0.0.1:<app port>
             Server Map        a link from node-agent-qa to node-agent-qa
 
-22. A route that calls another app that throws
+24. A route that calls another app that throws
    request  GET /call-<app>-throw for both other apps
    expect   transaction list  2 rows with the same transaction id, both with an error mark
             call tree         Node Server Process  /call-<app>-throw, http.status.code 500
@@ -317,35 +326,35 @@ The other calls between apps:
                                       GET  127.0.0.1:<app port><app path prefix>/downstream-throw,
                                            http.status.code 500
                                         Node Server Process  /downstream-throw, http.status.code 500
-                                          the rows of scenario 15 for the called app, with the message
+                                          the rows of scenario 17 for the called app, with the message
                                           qa downstream throws
             Error Analysis    called app Express, Koa: 1 error, class Error, message qa downstream throws,
                               URI template /downstream-throw
                               called app Next.js: no error
 
-23. A route that calls another app with sampling off in the caller
+25. A route that calls another app with sampling off in the caller
    app      the caller with PINPOINT_SAMPLING=false, the called apps with sampling on
    request  GET /call-<app> for both other apps
    expect   transaction list  no row from the caller or the called app
             response          only pinpoint-sampled s0
 
-24. A route that calls both other apps at the same time
+26. A route that calls both other apps at the same time
    request  GET /call-both
    expect   transaction list  3 rows with the same transaction id: the caller's /call-both and
                               /downstream of each called app, no error mark
             call tree         Node Server Process  /call-both, http.status.code 200
                                 <route row>
-                                  the rows of scenario 21 for each called app, both under the same
+                                  the rows of scenario 23 for each called app, both under the same
                                   <route row>
             Error Analysis    no error
 
-25. A route that throws after another app answers
+27. A route that throws after another app answers
    request  GET /call-<app>-then-throw for both other apps
    expect   transaction list  2 rows with the same transaction id: the caller's
                               /call-<app>-then-throw with an error mark, the called app's /downstream
                               without one
             call tree         Node Server Process  /call-<app>-then-throw, http.status.code 500
-                                the rows of scenario 21 for the called app
+                                the rows of scenario 23 for the called app
               Express           Router.use  error, Error: qa caller throws after the call
               Koa               Router.get  error, Error: qa caller throws after the call
               Next.js           no error row
@@ -354,7 +363,7 @@ The other calls between apps:
                               URI template /call-<app>-then-throw
                               Next.js: no error
 
-26. A route that calls another app whose fetch() fails
+28. A route that calls another app whose fetch() fails
    request  GET /call-<app>-fetch-fail for both other apps
    expect   transaction list  2 rows with the same transaction id, both with an error mark
             call tree         Node Server Process  /call-<app>-fetch-fail, http.status.code 502
@@ -371,7 +380,7 @@ The other calls between apps:
                               URI template /downstream-fetch-fail (called app Next.js: null);
                               no error on the caller
 
-27. A route that aborts its call before another app answers
+29. A route that aborts its call before another app answers
    request  GET /call-<app>-abort for both other apps
    expect   transaction list  2 rows with the same transaction id: the caller's /call-<app>-abort
                               with an error mark, about 100 ms; the called app's /downstream-slow
@@ -392,7 +401,7 @@ The other calls between apps:
                               timeout
                               no error on the called app
 
-28. A route that calls another app that queries databases
+30. A route that calls another app that queries databases
    request  GET /call-<app>-databases for both other apps
    expect   transaction list  2 rows with the same transaction id: the caller's /call-<app>-databases
                               without an error mark, the called app's /downstream-databases with one
@@ -405,7 +414,7 @@ The other calls between apps:
                                         Node Server Process  /downstream-databases of the called app,
                                                              http.status.code 200
                                           <route row>
-                                            the rows of scenarios 7, 9, 12 and 8, in that order
+                                            the rows of scenarios 7, 9, 14 and 8, in that order
             Error Analysis    1 error on the called app, class Error,
                               message Table 'test.no_such_table' doesn't exist,
                               URI template /downstream-databases (called app Next.js: null)
@@ -416,7 +425,7 @@ The other calls between apps:
 ### 5. Requests from outside
 
 ```text
-29. A request from an app outside Pinpoint
+31. A request from an app outside Pinpoint
    request  GET /downstream with Pinpoint-TraceID qa-external-<app>^<epoch ms>^1,
             Pinpoint-SpanID 1111111111, Pinpoint-pSpanID 2222222222, Pinpoint-Flags 0,
             Pinpoint-pAppName qa-external, Pinpoint-pAppType 1000,
@@ -427,7 +436,7 @@ The other calls between apps:
                                 Node Server Process  /downstream, http.status.code 200
                                   <route row>
 
-30. A request with sampling off from the caller
+32. A request with sampling off from the caller
    request  GET /downstream with Pinpoint-Sampled s0
    expect   transaction list  no row
 ```
@@ -435,7 +444,7 @@ The other calls between apps:
 ### 6. Sampling
 
 ```text
-31. Sampling off
+33. Sampling off
    app      PINPOINT_SAMPLING=false
    request  GET /http-request-ok, /fetch-closed-port, /throw, /mysql2
    expect   transaction list  no row from the agent
@@ -445,25 +454,25 @@ The other calls between apps:
 ### 7. URI stats
 
 ```text
-32. URI stats with the default settings
+34. URI stats with the default settings
    app      default settings: URI stats on, uriStats.httpMethod off, uriStats.useUserInput on
    request  GET /fetch-ok, then /user-input-uri, which sets the URI template /user/input/uri
    expect   URI stats         Express, Koa: a row /fetch-ok and a row /user/input/uri, no HTTP method
                               Next.js: a row /user/input/uri; no row for /api/fetch-ok
 
-33. URI stats with the HTTP method
+35. URI stats with the HTTP method
    app      PINPOINT_FEATURES_URI_STATS_HTTP_METHOD=true
    request  GET /fetch-ok
    expect   URI stats         Express, Koa: a row /fetch-ok with the HTTP method GET
                               Next.js: no row
 
-34. URI stats without the user input
+36. URI stats without the user input
    app      PINPOINT_FEATURES_URI_STATS_USE_USER_INPUT=false
    request  GET /user-input-uri
    expect   URI stats         Express, Koa: a row /user-input-uri, the route URI template
                               Next.js: no row
 
-35. URI stats off
+37. URI stats off
    app      PINPOINT_FEATURES_URI_STATS=false
    request  GET /fetch-ok, then /user-input-uri
    expect   URI stats         no row from the app
@@ -472,12 +481,12 @@ The other calls between apps:
 ### 8. Query summary
 
 ```text
-36. Query summary off, the default
-   app      default settings, the run of scenarios 1-30
-   request  the query routes of scenarios 7, 8, 9, 10 and 14
+38. Query summary off, the default
+   app      default settings, the run of scenarios 1-32
+   request  the query routes of scenarios 7 to 12 and 16
    expect   query summary     no query of the application in that run
 
-37. Query summary on
+39. Query summary on
    app      query summary on, started fresh
    request  GET /ready, then /mysql2, /mysql2-error, /pg, /parallel once each
    expect   query summary     grouped by query, the count for each app:
@@ -496,20 +505,20 @@ Run on one app, Express, when the change touches span sending or upgrades `@grpc
 optional at release QA.
 
 ```text
-38. Span batches with gzip, the default
+40. Span batches with gzip, the default
    app      default settings; the span port goes through apps/grpc-proxy.js
    request  GET /fetch-ok 100 times
    expect   grpc proxy        every SendSpanBatch request has grpc-encoding gzip and compressed 1
-            grpc proxy        bytes per SendSpanBatch request below scenario 39
+            grpc proxy        bytes per SendSpanBatch request below scenario 41
             call tree         the rows of scenario 2
 
-39. Span batches without compression
+41. Span batches without compression
    app      PINPOINT_SPAN_COMPRESSION=none; the span port goes through apps/grpc-proxy.js
    request  GET /fetch-ok 100 times
    expect   grpc proxy        every SendSpanBatch request has grpc-encoding identity and compressed 0
             call tree         the rows of scenario 2
 
-40. A collector without a gzip decompressor
+42. A collector without a gzip decompressor
    app      default settings; the span port goes through apps/grpc-proxy.js --reject-gzip
    request  GET /fetch-ok 30 times
    expect   grpc proxy        the first gzip requests rejected, then every request grpc-encoding identity
@@ -525,7 +534,7 @@ Run on one app, Express, when the change touches stat sending or upgrades `@grpc
 optional at release QA.
 
 ```text
-41. URI stats with gzip, the default
+43. URI stats with gzip, the default
    app      default settings; the stat port goes through apps/grpc-proxy.js
    request  GET each of these 15 paths 10 times, then wait 2 minutes:
             /fetch-ok, /http-request-ok, /fetch-closed-port, /http-request-closed-port,
@@ -535,17 +544,17 @@ optional at release QA.
    expect   grpc proxy        two SendAgentStat streams: one with grpc-encoding gzip whose messages
                               have compressed 1 (URI stats), one with grpc-encoding identity whose
                               messages have compressed 0 (agent stats)
-            grpc proxy        bytes of the URI stats messages below scenario 42
+            grpc proxy        bytes of the URI stats messages below scenario 44
             URI stats         15 rows with 10 requests each
             Inspector         CPU and heap charts for the minutes of the run
 
-42. URI stats without compression
+44. URI stats without compression
    app      PINPOINT_STATS_COMPRESSION=none; the stat port goes through apps/grpc-proxy.js
-   request  the requests of scenario 41
+   request  the requests of scenario 43
    expect   grpc proxy        both SendAgentStat streams have grpc-encoding identity, every message compressed 0
             URI stats         15 rows with 10 requests each
 
-43. A collector without a gzip decompressor
+45. A collector without a gzip decompressor
    app      default settings; the stat port goes through apps/grpc-proxy.js --reject-gzip
    request  GET /fetch-ok 30 times, wait 40 seconds, GET /fetch-ok 30 times, then wait 1 minute
    expect   grpc proxy        the first gzip stream rejected, then the URI stats stream reopened with grpc-encoding identity
@@ -559,7 +568,7 @@ optional at release QA.
 ### 11. Server metadata
 
 ```text
-44. Node.js version and options
+46. Node.js version and options
    app      default settings, started as in Apps
    request  none
    expect   Inspector         the Service Type popover of the agent shows
@@ -567,12 +576,12 @@ optional at release QA.
                               Arguments: Express, Koa: -r and <worktree>/index.js
                                          Next.js: NODE_OPTIONS=-r <worktree>/index.js
 
-45. Server metadata off
+47. Server metadata off
    app      PINPOINT_APP_INFO=false
    request  none
    expect   Inspector         no Service Type popover for the agent
 
-46. App dependencies
+48. App dependencies
    app      default settings, started as in Apps
    request  none
    expect   Inspector         the Service Type popover of the agent shows

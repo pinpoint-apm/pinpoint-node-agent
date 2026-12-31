@@ -8,6 +8,11 @@ const test = require('tape')
 const { ProcessAgentBuilder, startAgent, nullDataSenderAgent } = require('../../support/process-agent-builder')
 startAgent()
 const { finished } = require('node:stream')
+const { once } = require('node:events')
+const querystring = require('node:querystring')
+const express = require('express')
+const Koa = require('koa')
+const Router = require('koa-router')
 const { startPostgreSql } = require('../../support/shared-containers')
 const { Client, Pool } = require('pg')
 const apiMetaService = require('../../../lib/context/api-meta-service')
@@ -96,9 +101,15 @@ test(`Client multiple queries with parameters`, async (t) => {
             if (error) throw error
         })
 
-        client.query('UPDATE member SET name = $1 WHERE id = $2', ['updated_name', 'c'], function (error) {
+        client.query('UPDATE member SET name = $1, email = $2 WHERE id = $3', ['updated_name', null, 'c'], function (error) {
             if (error) throw error
         })
+
+        client.query('SELECT name FROM member WHERE id = $1', ['a'])
+
+        client.query({ text: 'SELECT email FROM member WHERE id = $1', values: ['b'] })
+
+        client.query('SELECT id FROM member WHERE name = $1 AND email = $2', ['name1', querystring.parse('keyword=node')])
 
         client.query('DELETE FROM member WHERE id = $1', ['c'], function (error) {
             if (error) throw error
@@ -114,7 +125,7 @@ test(`Client multiple queries with parameters`, async (t) => {
             event.serviceType === pgExecuteQueryServiceType.getCode()
         )
 
-        t.equal(querySpanEvents.length, 4, 'Should have 4 query span events')
+        t.equal(querySpanEvents.length, 7, 'Should have 7 query span events')
 
         // Verify INSERT query with parameters
         let insertQuerySpanEvent = querySpanEvents[1]
@@ -124,14 +135,27 @@ test(`Client multiple queries with parameters`, async (t) => {
         let actualQueryAnnotation = insertQuerySpanEvent.annotations[0]
         t.equal(actualQueryAnnotation.key, annotationKey.SQL_ID.getCode(), 'INSERT annotation key')
         t.equal(actualQueryAnnotation.value.intValue, actualParsingResult.sqlId, 'INSERT annotation sqlId')
-        t.equal(actualQueryAnnotation.value.stringValue2, 'c,name3,test3@example.com', 'INSERT annotation bind values')
+        t.equal(actualQueryAnnotation.value.stringValue2, 'c, name3, test3@example.com', 'INSERT annotation bind values')
 
         // Verify UPDATE query
         let updateQuerySpanEvent = querySpanEvents[2]
         t.ok(updateQuerySpanEvent.apiId > 0, 'UPDATE query apiId should be positive')
 
         actualQueryAnnotation = updateQuerySpanEvent.annotations[0]
-        t.equal(actualQueryAnnotation.value.stringValue2, 'updated_name,c', 'UPDATE annotation bind values')
+        t.equal(actualQueryAnnotation.value.stringValue2, 'updated_name, , c', 'a null UPDATE bind value keeps its place as an empty bind value')
+
+        actualQueryAnnotation = querySpanEvents[3].annotations[0]
+        t.equal(actualQueryAnnotation.value.stringValue2, 'a', 'bind values of a query without a callback')
+
+        actualParsingResult = agent.getTraceContext().spanEventRecorderFactory.sqlMetadataService.cacheSql('SELECT email FROM member WHERE id = $1')
+        actualQueryAnnotation = querySpanEvents[4].annotations[0]
+        t.equal(actualQueryAnnotation.value.intValue, actualParsingResult.sqlId, 'sqlId of a query with a query config')
+        t.equal(actualQueryAnnotation.value.stringValue2, 'b', 'bind values of a query with a query config')
+
+        actualParsingResult = agent.getTraceContext().spanEventRecorderFactory.sqlMetadataService.cacheSql('SELECT id FROM member WHERE name = $1 AND email = $2')
+        actualQueryAnnotation = querySpanEvents[5].annotations[0]
+        t.equal(actualQueryAnnotation?.value.intValue, actualParsingResult.sqlId, 'sqlId of a query with an object without toString')
+        t.equal(actualQueryAnnotation?.value.stringValue2, 'name1, ', 'an object without toString keeps its place as an empty bind value')
 
         client.end()
         t.end()
@@ -233,7 +257,6 @@ test(`Pool connect and query hooking`, async (t) => {
 test('Disable trace with Express and PostgreSQL', async (t) => {
     const dataSender = new RecordingDataSender()
     const agent = new ProcessAgentBuilder().setDataSender(dataSender).build()
-    const express = require('express')
     const ServiceType = require('../../../lib/context/service-type')
     const defaultPredefinedMethodDescriptorRegistry = require('../../../lib/constant/default-predefined-method-descriptor-registry')
 
@@ -370,6 +393,124 @@ test('a pg query that fails records the error on the Asynchronous Invocation of 
     t.equal(actualExceptions[0].getExceptionid(), exceptionChainId(asyncInvocationSpanEvent), 'the Asynchronous Invocation span event points to the exception')
     t.end()
 })
+
+test('Express: a pg client.query() without a callback has its Asynchronous Invocation, with the error when it fails', async (t) => {
+    const dataSender = new RecordingDataSender()
+    const agent = new ProcessAgentBuilder().setDataSender(dataSender).build()
+    const pool = await createPool()
+
+    let traceRoot
+    const app = express()
+    app.get('/express/pg-error', async (req, res) => {
+        traceRoot = agent.currentTraceObject().getTraceRoot()
+        const client = await pool.connect()
+        try {
+            await client.query('SELECT id FROM member WHERE id = $1', ['a'])
+            await client.query('SELECT id FROM no_such_table')
+            res.send('ok')
+        } catch (error) {
+            res.status(500).send(error.message)
+        } finally {
+            client.release()
+        }
+    })
+    const server = app.listen(0)
+    await once(server, 'listening')
+
+    const response = await fetch(`http://localhost:${server.address().port}/express/pg-error`)
+    t.equal(response.status, 500, 'the route responds 500 after the query fails')
+    t.equal(await response.text(), 'relation "no_such_table" does not exist', 'the route catches the error of the query')
+    const span = await dataSender.waitForSpan(traceRoot)
+    server.close()
+    await pool.end()
+
+    assertPromiseQueries(t, dataSender, span, '/express/pg-error')
+    t.end()
+})
+
+test('Koa: a pg client.query() without a callback has its Asynchronous Invocation, with the error when it fails', async (t) => {
+    const dataSender = new RecordingDataSender()
+    const agent = new ProcessAgentBuilder().setDataSender(dataSender).build()
+    const pool = await createPool()
+
+    let traceRoot
+    const app = new Koa()
+    const router = new Router()
+    router.get('/koa/pg-error', async (ctx) => {
+        traceRoot = agent.currentTraceObject().getTraceRoot()
+        const client = await pool.connect()
+        try {
+            await client.query('SELECT id FROM member WHERE id = $1', ['a'])
+            await client.query('SELECT id FROM no_such_table')
+            ctx.body = 'ok'
+        } catch (error) {
+            ctx.status = 500
+            ctx.body = error.message
+        } finally {
+            client.release()
+        }
+    })
+    app.use(router.routes())
+    const server = app.listen(0)
+    await once(server, 'listening')
+
+    const response = await fetch(`http://localhost:${server.address().port}/koa/pg-error`)
+    t.equal(response.status, 500, 'the route responds 500 after the query fails')
+    t.equal(await response.text(), 'relation "no_such_table" does not exist', 'the route catches the error of the query')
+    const span = await dataSender.waitForSpan(traceRoot)
+    server.close()
+    await pool.end()
+
+    assertPromiseQueries(t, dataSender, span, '/koa/pg-error')
+    t.end()
+})
+
+test('a failed pg client.query() that the app does not handle still raises unhandledRejection', { timeout: 10000 }, async (t) => {
+    const agent = new ProcessAgentBuilder().setDataSender(new RecordingDataSender()).build()
+    const pool = await createPool()
+    const client = await pool.connect()
+
+    const unhandledRejection = once(process, 'unhandledRejection')
+    const trace = agent.createTraceObject()
+    localStorage.run(trace, () => {
+        client.query('SELECT id FROM no_such_table')
+    })
+    const [error] = await unhandledRejection
+    agent.completeTraceObject(trace)
+    client.release()
+    await pool.end()
+
+    t.equal(error.message, 'relation "no_such_table" does not exist', 'unhandledRejection has the error of the query')
+    t.end()
+})
+
+async function createPool() {
+    const container = await startPostgreSql()
+    return new Pool({ connectionString: container.getConnectionUri() })
+}
+
+function assertPromiseQueries(t, dataSender, span, uriTemplate) {
+    const querySpanEvents = dataSender.findAsyncInvocationSpanEvents(span.spanEventList[0]).filter(spanEvent => spanEvent.serviceType === pgExecuteQueryServiceType.getCode())
+    t.equal(querySpanEvents.length, 2, 'the query before the await and the query after it are both under the route')
+    const [succeededQuerySpanEvent, failedQuerySpanEvent] = querySpanEvents
+
+    const succeededAsyncInvocationSpanEvents = dataSender.findAsyncInvocationSpanEvents(succeededQuerySpanEvent)
+    t.equal(succeededAsyncInvocationSpanEvents.length, 1, 'the query that succeeds has one Asynchronous Invocation')
+    t.equal(succeededAsyncInvocationSpanEvents[0].serviceType, ServiceType.async.getCode(), 'the Asynchronous Invocation serviceType is ASYNC')
+    t.notOk(succeededAsyncInvocationSpanEvents[0].exceptionInfo, 'the Asynchronous Invocation of the query that succeeds has no error')
+
+    t.notOk(failedQuerySpanEvent.exceptionInfo, 'the query span event has no error, because the query returns before its result')
+    const asyncInvocationSpanEvent = dataSender.findSpanChunk(failedQuerySpanEvent.asyncId).spanEventList.find(spanEvent => spanEvent.serviceType === ServiceType.async.getCode())
+    t.ok(asyncInvocationSpanEvent.exceptionInfo, 'the Asynchronous Invocation span event of the query has the error of the failed query')
+
+    const exceptionMetaData = dataSender.actualExceptionMetaData().filter(exceptionMetaData => exceptionMetaData.traceRoot === span.traceRoot).map(exceptionMetaData => exceptionMetaData.valueOfProtocolBuffer())
+    t.equal(exceptionMetaData.length, 1, 'one ExceptionMetaData for the request')
+    t.equal(exceptionMetaData[0].getUritemplate(), uriTemplate, `ExceptionMetaData uriTemplate is ${uriTemplate}`)
+    const actualExceptions = exceptionMetaData[0].getExceptionsList()
+    t.equal(actualExceptions.length, 1, 'ExceptionMetaData has one exception')
+    t.equal(actualExceptions[0].getExceptionmessage(), 'relation "no_such_table" does not exist', 'ExceptionMetaData exception is the error of the failed query')
+    t.equal(actualExceptions[0].getExceptionid(), exceptionChainId(asyncInvocationSpanEvent), 'the Asynchronous Invocation span event points to the exception')
+}
 
 function exceptionChainId(spanEvent) {
     return spanEvent.annotations.find(annotation => annotation.getKey() === annotationKey.EXCEPTION_CHAIN_ID.getCode()).getValue()

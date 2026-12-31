@@ -29,6 +29,8 @@ module.exports = {
     mysql2Error: () => query(() => databases.mysql2.query('SELECT id FROM no_such_table')),
     pg: () => query(() => databases.pg.query('SELECT id, name FROM member WHERE id = $1', ['a'])),
     pgError: () => query(() => databases.pg.query('SELECT id FROM no_such_table')),
+    pgClient: () => query(() => withPgClient((client) => client.query('SELECT id, name FROM member WHERE id = $1', ['a']))),
+    pgClientError: () => query(() => withPgClient((client) => client.query('SELECT id FROM no_such_table'))),
     redis: () => query(() => new Promise((resolve, reject) => databases.redis.set('qa-redis', 'value', (error) => error ? reject(error) : resolve()))),
     ioredis: () => query(() => databases.ioredis.set('qa-ioredis', 'value')),
     mongodb: () => query(() => databases.mongodb.db('test').collection('member').findOne({ id: 'a' })),
@@ -102,6 +104,15 @@ async function query(call) {
         return { status: 200, body: { query: 'ok' } }
     } catch (error) {
         return { status: 500, body: { message: error.message } }
+    }
+}
+
+async function withPgClient(call) {
+    const client = await databases.pg.connect()
+    try {
+        return await call(client)
+    } finally {
+        client.release()
     }
 }
 

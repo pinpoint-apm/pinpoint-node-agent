@@ -7,6 +7,10 @@ All notable changes to Pinpoint Node.js agent will be documented in this file.
   - `PINPOINT_APP_INFO`: set `false` to turn it off
   - `PINPOINT_APP_ROOT`: the directory with the app `package.json`
 
+### Fixed
+- [[#636](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/636)] A failed `pg` `client.query()` without a callback records its error; the SQL and bind values are recorded for a query without a callback and for a query config object
+- [[#636](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/636)] `mysql`, `mysql2` and `pg` bind values are separated by `, `, so a `null` bind value keeps its place in Pinpoint Web
+
 ## [2.0.0] - 2026-11-30
 ### Added
 - [[#527](https://github.com/pinpoint-apm/pinpoint-node-agent/issues/527)] Pinpoint v4 agent identification, the new default. It requires Collector 4.0; set `collector.protocolVersion` / `PINPOINT_PROTOCOL_VERSION` to `v3` for older collectors.
